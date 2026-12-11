@@ -1,15 +1,19 @@
 {
- "generated": "2026-12-11 18:53:19",
+ "generated": "2026-12-11 19:30:35",
+ "long_run_vol_ann_pct": 18.11,
+ "target_vol_ann_pct": 15.0,
+ "baseline_position": 0.83,
+ "optimization_note": "16年实测: 系数的择时增量≈0(±0.01), 表面改善全部来自降低平均仓位; 故生产口径=用长期波动定基准仓位水平(低频校准), 每日状态仅展示不调仓",
  "date": "2026-12-10",
- "pred_vol_5d_pct": 0.867,
- "pred_vol_ann_pct": 13.76,
- "hist_pct": 2.4,
+ "pred_vol_5d_pct": 0.861,
+ "pred_vol_ann_pct": 13.66,
+ "hist_pct": 1.7,
  "regime": "low",
  "regime_label": "低波动",
  "position_coef": 1.0,
  "rv5_pct": 0.593,
  "rv20_pct": 0.735,
- "median_pred_vol_pct": 1.091,
+ "median_pred_vol_pct": 1.09,
  "model": "Ridge(rv5,rv20) → 未来5日已实现波动; 仓位系数=中位/当前, 截断[0.5,1.2]",
  "validation_ic": {
   "f5_fold1": 0.484,
@@ -18,6 +22,12 @@
   "note": "3折 walk-forward 全正, 见 daily/研究_2026-12-11_市场前瞻模型_方向证伪波动成立.md"
  },
  "history": [
+  {
+   "date": "2025-11-21",
+   "pred_vol_ann_pct": 14.21,
+   "coef": 1.0,
+   "ret": -2.44
+  },
   {
    "date": "2025-11-24",
    "pred_vol_ann_pct": 14.3,
@@ -1208,329 +1218,323 @@
   },
   {
    "date": "2026-09-15",
-   "pred_vol_ann_pct": 13.61,
+   "pred_vol_ann_pct": 13.59,
    "coef": 1.0,
    "ret": -0.67
   },
   {
    "date": "2026-09-16",
-   "pred_vol_ann_pct": 13.65,
+   "pred_vol_ann_pct": 13.61,
    "coef": 1.0,
    "ret": 0.68
   },
   {
    "date": "2026-09-17",
-   "pred_vol_ann_pct": 13.67,
+   "pred_vol_ann_pct": 13.61,
    "coef": 1.0,
    "ret": -0.45
   },
   {
    "date": "2026-09-18",
-   "pred_vol_ann_pct": 13.68,
+   "pred_vol_ann_pct": 13.61,
    "coef": 1.0,
    "ret": 1.06
   },
   {
-   "date": "2026-09-21",
-   "pred_vol_ann_pct": 13.72,
-   "coef": 1.0,
-   "ret": 71.38
-  },
-  {
    "date": "2026-09-22",
-   "pred_vol_ann_pct": 20.23,
-   "coef": 0.86,
+   "pred_vol_ann_pct": 13.62,
+   "coef": 1.0,
    "ret": 0.11
   },
   {
    "date": "2026-09-23",
-   "pred_vol_ann_pct": 20.13,
-   "coef": 0.86,
+   "pred_vol_ann_pct": 13.57,
+   "coef": 1.0,
    "ret": -0.6
   },
   {
    "date": "2026-09-24",
-   "pred_vol_ann_pct": 20.06,
-   "coef": 0.86,
+   "pred_vol_ann_pct": 13.57,
+   "coef": 1.0,
    "ret": -1.73
   },
   {
    "date": "2026-09-28",
-   "pred_vol_ann_pct": 20.14,
-   "coef": 0.86,
+   "pred_vol_ann_pct": 13.65,
+   "coef": 1.0,
    "ret": -2.22
   },
   {
    "date": "2026-09-29",
-   "pred_vol_ann_pct": 19.99,
-   "coef": 0.87,
+   "pred_vol_ann_pct": 13.78,
+   "coef": 1.0,
    "ret": 0.1
   },
   {
    "date": "2026-09-30",
-   "pred_vol_ann_pct": 14.69,
+   "pred_vol_ann_pct": 13.71,
    "coef": 1.0,
    "ret": 0.29
   },
   {
    "date": "2026-10-08",
-   "pred_vol_ann_pct": 14.69,
+   "pred_vol_ann_pct": 13.72,
    "coef": 1.0,
    "ret": -1.09
   },
   {
    "date": "2026-10-09",
-   "pred_vol_ann_pct": 14.71,
+   "pred_vol_ann_pct": 13.76,
    "coef": 1.0,
    "ret": 0.16
   },
   {
    "date": "2026-10-12",
-   "pred_vol_ann_pct": 14.61,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": -0.68
   },
   {
    "date": "2026-10-13",
-   "pred_vol_ann_pct": 14.52,
+   "pred_vol_ann_pct": 13.55,
    "coef": 1.0,
    "ret": -0.29
   },
   {
    "date": "2026-10-14",
-   "pred_vol_ann_pct": 14.52,
+   "pred_vol_ann_pct": 13.56,
    "coef": 1.0,
    "ret": -1.36
   },
   {
    "date": "2026-10-15",
-   "pred_vol_ann_pct": 14.59,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": -1.23
   },
   {
    "date": "2026-10-16",
-   "pred_vol_ann_pct": 14.6,
+   "pred_vol_ann_pct": 13.66,
    "coef": 1.0,
    "ret": 0.11
   },
   {
    "date": "2026-10-19",
-   "pred_vol_ann_pct": 14.61,
+   "pred_vol_ann_pct": 13.66,
    "coef": 1.0,
    "ret": 0.09
   },
   {
    "date": "2026-10-20",
-   "pred_vol_ann_pct": 14.57,
+   "pred_vol_ann_pct": 13.62,
    "coef": 1.0,
    "ret": -0.54
   },
   {
    "date": "2026-10-21",
-   "pred_vol_ann_pct": 14.59,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": -0.97
   },
   {
    "date": "2026-10-22",
-   "pred_vol_ann_pct": 14.59,
+   "pred_vol_ann_pct": 13.62,
    "coef": 1.0,
    "ret": -1.84
   },
   {
    "date": "2026-10-23",
-   "pred_vol_ann_pct": 14.65,
+   "pred_vol_ann_pct": 13.68,
    "coef": 1.0,
    "ret": 1.71
   },
   {
    "date": "2026-10-26",
-   "pred_vol_ann_pct": 14.76,
+   "pred_vol_ann_pct": 13.8,
    "coef": 1.0,
    "ret": -0.04
   },
   {
    "date": "2026-10-27",
-   "pred_vol_ann_pct": 14.75,
+   "pred_vol_ann_pct": 13.79,
    "coef": 1.0,
    "ret": -1.32
   },
   {
    "date": "2026-10-28",
-   "pred_vol_ann_pct": 13.91,
+   "pred_vol_ann_pct": 13.84,
    "coef": 1.0,
    "ret": 0.85
   },
   {
    "date": "2026-10-29",
-   "pred_vol_ann_pct": 13.91,
+   "pred_vol_ann_pct": 13.84,
    "coef": 1.0,
    "ret": -1.03
   },
   {
    "date": "2026-10-30",
-   "pred_vol_ann_pct": 13.88,
+   "pred_vol_ann_pct": 13.8,
    "coef": 1.0,
    "ret": -1.39
   },
   {
    "date": "2026-11-02",
-   "pred_vol_ann_pct": 13.86,
+   "pred_vol_ann_pct": 13.78,
    "coef": 1.0,
    "ret": 0.79
   },
   {
    "date": "2026-11-03",
-   "pred_vol_ann_pct": 13.9,
+   "pred_vol_ann_pct": 13.81,
    "coef": 1.0,
    "ret": -0.2
   },
   {
    "date": "2026-11-04",
-   "pred_vol_ann_pct": 13.84,
+   "pred_vol_ann_pct": 13.75,
    "coef": 1.0,
    "ret": 2.31
   },
   {
    "date": "2026-11-05",
-   "pred_vol_ann_pct": 13.95,
+   "pred_vol_ann_pct": 13.88,
    "coef": 1.0,
    "ret": 0.29
   },
   {
    "date": "2026-11-06",
-   "pred_vol_ann_pct": 13.9,
+   "pred_vol_ann_pct": 13.82,
    "coef": 1.0,
    "ret": -1.44
   },
   {
    "date": "2026-11-09",
-   "pred_vol_ann_pct": 13.92,
+   "pred_vol_ann_pct": 13.84,
    "coef": 1.0,
    "ret": 0.05
   },
   {
    "date": "2026-11-10",
-   "pred_vol_ann_pct": 13.86,
+   "pred_vol_ann_pct": 13.78,
    "coef": 1.0,
    "ret": 0.07
   },
   {
    "date": "2026-11-11",
-   "pred_vol_ann_pct": 13.85,
+   "pred_vol_ann_pct": 13.77,
    "coef": 1.0,
    "ret": 0.41
   },
   {
    "date": "2026-11-12",
-   "pred_vol_ann_pct": 13.73,
+   "pred_vol_ann_pct": 13.63,
    "coef": 1.0,
    "ret": -0.78
   },
   {
    "date": "2026-11-13",
-   "pred_vol_ann_pct": 13.75,
+   "pred_vol_ann_pct": 13.65,
    "coef": 1.0,
    "ret": -0.68
   },
   {
    "date": "2026-11-16",
-   "pred_vol_ann_pct": 13.71,
+   "pred_vol_ann_pct": 13.61,
    "coef": 1.0,
    "ret": -0.91
   },
   {
    "date": "2026-11-17",
-   "pred_vol_ann_pct": 13.76,
+   "pred_vol_ann_pct": 13.67,
    "coef": 1.0,
    "ret": -0.08
   },
   {
    "date": "2026-11-18",
-   "pred_vol_ann_pct": 13.76,
+   "pred_vol_ann_pct": 13.66,
    "coef": 1.0,
    "ret": 0.18
   },
   {
    "date": "2026-11-19",
-   "pred_vol_ann_pct": 13.74,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": 0.03
   },
   {
    "date": "2026-11-20",
-   "pred_vol_ann_pct": 13.68,
+   "pred_vol_ann_pct": 13.57,
    "coef": 1.0,
    "ret": -0.76
   },
   {
    "date": "2026-11-23",
-   "pred_vol_ann_pct": 13.68,
+   "pred_vol_ann_pct": 13.58,
    "coef": 1.0,
    "ret": 0.09
   },
   {
    "date": "2026-11-24",
-   "pred_vol_ann_pct": 13.64,
+   "pred_vol_ann_pct": 13.54,
    "coef": 1.0,
    "ret": 0.14
   },
   {
    "date": "2026-11-25",
-   "pred_vol_ann_pct": 13.64,
+   "pred_vol_ann_pct": 13.53,
    "coef": 1.0,
    "ret": -1.65
   },
   {
    "date": "2026-11-26",
-   "pred_vol_ann_pct": 13.74,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": 0.06
   },
   {
    "date": "2026-11-27",
-   "pred_vol_ann_pct": 13.73,
+   "pred_vol_ann_pct": 13.64,
    "coef": 1.0,
    "ret": 4.17
   },
   {
    "date": "2026-11-30",
-   "pred_vol_ann_pct": 13.95,
+   "pred_vol_ann_pct": 13.89,
    "coef": 1.0,
    "ret": 1.26
   },
   {
    "date": "2026-12-01",
-   "pred_vol_ann_pct": 14.02,
+   "pred_vol_ann_pct": 13.96,
    "coef": 1.0,
    "ret": -0.78
   },
   {
    "date": "2026-12-02",
-   "pred_vol_ann_pct": 14.06,
+   "pred_vol_ann_pct": 14.0,
    "coef": 1.0,
    "ret": -0.15
   },
   {
    "date": "2026-12-03",
-   "pred_vol_ann_pct": 13.94,
+   "pred_vol_ann_pct": 13.88,
    "coef": 1.0,
    "ret": -0.4
   }
  ],
  "backtest": {
   "base": {
-   "ann": 7.36,
-   "vol": 28.57,
-   "sharpe": 0.258,
+   "ann": 3.31,
+   "vol": 21.27,
+   "sharpe": 0.155,
    "mdd": -46.7
   },
   "vol_target": {
-   "ann": 7.46,
-   "vol": 27.0,
-   "sharpe": 0.276,
-   "mdd": -45.61
+   "ann": 3.36,
+   "vol": 19.1,
+   "sharpe": 0.176,
+   "mdd": -45.62
   },
   "avg_coef": 0.934,
   "coef_range": [
@@ -1610,8 +1614,8 @@
    },
    {
     "year": "2026",
-    "base": 57.5,
-    "vt": 58.6
+    "base": -14.6,
+    "vt": -14.6
    }
   ],
   "crisis": [
@@ -1641,13 +1645,13 @@
    },
    {
     "tag": "2025-26",
-    "base_mdd": -14.2,
-    "vt_mdd": -13.7,
+    "base_mdd": -23.5,
+    "vt_mdd": -23.5,
     "avg_coef": 1.0
    }
   ],
-  "improve_sharpe": 0.018,
-  "improve_mdd": 1.09,
+  "improve_sharpe": 0.021,
+  "improve_mdd": 1.08,
   "crisis_mdd_gain_pp": {
    "best": 9.5,
    "worst": 0.0
