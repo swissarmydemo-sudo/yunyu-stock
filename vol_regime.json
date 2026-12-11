@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-11 19:30:35",
- "long_run_vol_ann_pct": 18.11,
+ "generated": "2026-12-11 22:07:13",
+ "long_run_vol_ann_pct": 18.0,
  "target_vol_ann_pct": 15.0,
  "baseline_position": 0.83,
  "optimization_note": "16年实测: 系数的择时增量≈0(±0.01), 表面改善全部来自降低平均仓位; 故生产口径=用长期波动定基准仓位水平(低频校准), 每日状态仅展示不调仓",
- "date": "2026-12-10",
+ "date": "2026-12-11",
  "pred_vol_5d_pct": 0.861,
- "pred_vol_ann_pct": 13.66,
- "hist_pct": 1.7,
+ "pred_vol_ann_pct": 13.67,
+ "hist_pct": 1.9,
  "regime": "low",
  "regime_label": "低波动",
  "position_coef": 1.0,
- "rv5_pct": 0.593,
- "rv20_pct": 0.735,
+ "rv5_pct": 0.619,
+ "rv20_pct": 0.722,
  "median_pred_vol_pct": 1.09,
  "model": "Ridge(rv5,rv20) → 未来5日已实现波动; 仓位系数=中位/当前, 截断[0.5,1.2]",
  "validation_ic": {
@@ -22,12 +22,6 @@
   "note": "3折 walk-forward 全正, 见 daily/研究_2026-12-11_市场前瞻模型_方向证伪波动成立.md"
  },
  "history": [
-  {
-   "date": "2025-11-21",
-   "pred_vol_ann_pct": 14.21,
-   "coef": 1.0,
-   "ret": -2.44
-  },
   {
    "date": "2025-11-24",
    "pred_vol_ann_pct": 14.3,
@@ -1521,19 +1515,25 @@
    "pred_vol_ann_pct": 13.88,
    "coef": 1.0,
    "ret": -0.4
+  },
+  {
+   "date": "2026-12-04",
+   "pred_vol_ann_pct": 13.89,
+   "coef": 1.0,
+   "ret": -1.33
   }
  ],
  "backtest": {
   "base": {
-   "ann": 3.31,
+   "ann": 3.21,
    "vol": 21.27,
-   "sharpe": 0.155,
+   "sharpe": 0.151,
    "mdd": -46.7
   },
   "vol_target": {
-   "ann": 3.36,
+   "ann": 3.26,
    "vol": 19.1,
-   "sharpe": 0.176,
+   "sharpe": 0.171,
    "mdd": -45.62
   },
   "avg_coef": 0.934,
@@ -1614,8 +1614,8 @@
    },
    {
     "year": "2026",
-    "base": -14.6,
-    "vt": -14.6
+    "base": -15.8,
+    "vt": -15.8
    }
   ],
   "crisis": [
@@ -1650,7 +1650,7 @@
     "avg_coef": 1.0
    }
   ],
-  "improve_sharpe": 0.021,
+  "improve_sharpe": 0.02,
   "improve_mdd": 1.08,
   "crisis_mdd_gain_pp": {
    "best": 9.5,
