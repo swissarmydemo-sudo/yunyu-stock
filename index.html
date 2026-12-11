@@ -185,6 +185,7 @@ html{color-scheme:light dark}
     <button data-tab="history">📜 历史</button>
     <button data-tab="review">⚡ 复盘</button>
     <button data-tab="dd">🔍 尽调</button>
+    <button data-tab="scene">🎬 场景</button>
     <button data-tab="vol">🌡️ 风险状态</button>
     <button data-tab="policy">📋 政策</button>
     <button data-tab="research">📚 研究</button>
@@ -205,6 +206,7 @@ html{color-scheme:light dark}
     </div></div>
     <div id="ddBody"></div>
   </div>
+  <div id="tab-scene" class="hidden"><div id="sceneBody"></div></div>
   <div id="tab-vol" class="hidden"><div id="volBody"></div></div>
   <div id="tab-policy" class="hidden"><div id="policyBody"></div></div>
   <div id="tab-history" class="hidden">
@@ -893,7 +895,7 @@ let RVI=DATE_LIST.length-1;
 function showTab(t){
   CUR=t;
   document.querySelectorAll('#navTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  ['today','strategy','watch','sdm','history','review','dd','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+  ['today','strategy','watch','sdm','history','review','dd','scene','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
   if(t==='strategy')renderToday();
   if(t==='watch')renderWatch(DAYS[DATE_LIST[TODAYI]]);
@@ -901,6 +903,7 @@ function showTab(t){
   if(t==='history'){HISTI=DATE_LIST.length-1;fillHistSel();renderHist()}
   if(t==='review'){RVI=DATE_LIST.length-1;fillReviewSel();renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'));const sel=$('rvDate');if(sel)sel.onchange=()=>{RVI=+$('rvDate').value;renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'))}}
   if(t==='dd')renderDD();
+  if(t==='scene')renderScene();
   if(t==='vol')renderVol();
   if(t==='policy')renderPolicy();
   if(t==='research')renderResearch();
@@ -1172,6 +1175,122 @@ function renderPolicy(){
   if(!POLD){b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">📋 加载政策动向…</div>';
     fetch('policy_news.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{POLD=d;renderPolicyList()}).catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});return}
   renderPolicyList();
+}
+/* ===== 🎬 场景判断(2026-12-12) ===== */
+let SCENED=null;
+function renderScene(){
+  const b=$('sceneBody');if(!b)return;
+  if(SCENED){renderSceneBody();return}
+  b.innerHTML='';
+  b.appendChild(el('div','card','<div style="padding:30px;text-align:center;color:var(--dim)">🎬 加载场景判断…</div>'));
+  fetch('scene_forecast.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{SCENED=d;renderSceneBody()})
+    .catch(e=>{b.innerHTML='';b.appendChild(el('div','card','<div style="padding:20px;color:var(--bad)">加载失败：'+e+'</div>'))});
+}
+function _pct(x){return (x*100).toFixed(0)+'%'}
+function _bar(p,color){
+  return '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px">'
+   +'<div style="height:100%;width:'+(p*100).toFixed(0)+'%;background:'+color+'"></div></div>';
+}
+function renderSceneBody(){
+  const b=$('sceneBody');if(!b||!SCENED)return;const d=SCENED;b.innerHTML='';
+  const t=d.today||{},pn=t.panel||{};
+  // 预警条
+  if(d.warning){
+    const w=document.createElement('div');w.className='card';
+    w.style.borderLeft='3px solid #e0a83c';
+    w.innerHTML='<div style="font-weight:800;font-size:13.5px;color:#e0a83c">'+d.warning+'</div>';
+    b.appendChild(w);
+  }
+  // 今日判定
+  const c1=document.createElement('div');c1.className='card';
+  c1.innerHTML=
+    '<div class="row" style="justify-content:space-between;align-items:flex-start">'
+    +'<div><div style="font-weight:800;font-size:15px">🎬 今日场景</div>'
+    +'<div style="color:var(--dim);font-size:12px;margin-top:3px">数据日 '+(d.date||'')+' · 更新 '+(d.generated||'')+'</div></div>'
+    +'<div style="text-align:right"><div style="font-size:22px;font-weight:900">'+(t.scene||'-')+'</div>'
+    +'<div style="color:var(--dim);font-size:11.5px">已持续 '+(t.scene_days||1)+' 天</div></div></div>'
+    +'<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">'
+    +'<span style="background:rgba(255,255,255,.06);border-radius:10px;padding:5px 10px;font-size:12px">体制 <b>'+(t.regime||'-')+'</b>（确认版 '+((t.regime_days)||1)+'天）</span>'
+    +'<span style="background:rgba(255,255,255,.06);border-radius:10px;padding:5px 10px;font-size:12px">即时体制 <b>'+(t.regime_now||'-')+'</b></span>'
+    +'<span style="background:rgba(255,255,255,.06);border-radius:10px;padding:5px 10px;font-size:12px">形态 <b>'+(t.shape||'-')+'</b></span>'
+    +'</div>'
+    +'<div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">'
+    +'<div style="flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px 11px"><div style="color:var(--dim);font-size:11px">广度</div><div style="font-size:16px;font-weight:800">'+(pn['广度']!=null?pn['广度']+'%':'-')+'</div></div>'
+    +'<div style="flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px 11px"><div style="color:var(--dim);font-size:11px">一致性</div><div style="font-size:16px;font-weight:800">'+(pn['一致性']!=null?pn['一致性']:'-')+'</div></div>'
+    +'<div style="flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px 11px"><div style="color:var(--dim);font-size:11px">20日离散度</div><div style="font-size:16px;font-weight:800">'+(pn['20日离散度']!=null?pn['20日离散度']:'-')+'</div></div>'
+    +'<div style="flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px 11px"><div style="color:var(--dim);font-size:11px">20日等权</div><div style="font-size:16px;font-weight:800;color:'+((pn['20日等权收益']||0)>=0?'var(--ok)':'var(--bad)')+'">'+(pn['20日等权收益']!=null?pn['20日等权收益']+'%':'-')+'</div></div>'
+    +'<div style="flex:1;min-width:80px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px 11px"><div style="color:var(--dim);font-size:11px">当日沪深300</div><div style="font-size:16px;font-weight:800;color:'+((pn['当日沪深300']||0)>=0?'var(--ok)':'var(--bad)')+'">'+(pn['当日沪深300']!=null?pn['当日沪深300']+'%':'-')+'</div></div>'
+    +'</div>';
+  b.appendChild(c1);
+
+  // 多步概率
+  const c2=document.createElement('div');c2.className='card';
+  let h2='<div style="font-weight:800;font-size:14px;margin-bottom:10px">📈 场景概率</div>';
+  const groups=[['明日',d.next||[]],['第3日',(d.multi||{})['第3日']||[]],['第5日',(d.multi||{})['第5日']||[]]];
+  groups.forEach(function(g){
+    h2+='<div style="margin-bottom:10px"><div style="color:var(--dim);font-size:11.5px;margin-bottom:4px">'+g[0]+'</div>';
+    g[1].forEach(function(x,i){
+      const col=i===0?'#4a9eff':(i===1?'#8a8f98':'#5a5f68');
+      h2+='<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:3px"><span>'+x['场景']+'</span><span style="font-weight:700">'+_pct(x['概率'])+'</span></div>'+_bar(x['概率'],col);
+    });
+    h2+='</div>';
+  });
+  c2.innerHTML=h2;b.appendChild(c2);
+
+  // 阶段存活 + 波动
+  const s=d.survival||{},v=d.vol||{};
+  const c3=document.createElement('div');c3.className='card';
+  c3.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:10px">⏳ 阶段存活 / 波动</div>'
+    +'<div style="font-size:12.5px;line-height:1.9">'
+    +'· 该类历史平均持续 <b>'+(s['该类平均持续天数']!=null?s['该类平均持续天数']:'-')+'</b> 天，已持续 <b>'+(t.scene_days||1)+'</b> 天 → 剩余中位 <b>'+(s.p50!=null?s.p50:'-')+'</b> 天（'+(s.p25!=null?s.p25:'-')+'~'+(s.p75!=null?s.p75:'-')+'）<br>'
+    +'· 明日仍维持概率 <b>'+(s.p_stay_next!=null?_pct(s.p_stay_next):'-')+'</b>（n='+(s.n||0)+'）<br>'
+    +(v?'· 波动：当前 <b>'+(v['当前波动档']||'')+'</b>波动 / 广度<b>'+(v['当前广度档']||'')+'</b> → 未来5日均绝对波动 <b>'+(v['预测未来5日均绝对波动档']||'')+'档</b>（该档历史中位 '+(v['历史该档中位绝对日波动']||'-')+'%）':'')
+    +'</div>';
+  b.appendChild(c3);
+
+  // 历史类比
+  const an=d.analogs||[],as=d.analog_summary;
+  if(an.length){
+    const c4=document.createElement('div');c4.className='card';
+    let h4='<div style="font-weight:800;font-size:14px;margin-bottom:8px">🕰️ 历史类比 <span style="color:var(--dim);font-weight:400;font-size:11.5px">（仅描述，非结论）</span></div>';
+    h4+='<div style="font-size:12px;color:var(--dim);line-height:1.7">';
+    an.forEach(function(x){
+      const col=(x['其后5日累计']>=0)?'var(--ok)':'var(--bad)';
+      h4+='<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+        +'<span>'+x['日期']+' <span style="color:var(--dim)">距离'+x['距离']+' · '+x['当日场景']+'</span></span>'
+        +'<span style="color:'+col+';font-weight:700">'+(x['其后5日累计']>0?'+':'')+x['其后5日累计']+'%</span></div>';
+    });
+    if(as){h4+='<div style="margin-top:8px">中位 <b>'+(as['中位']>0?'+':'')+as['中位']+'%</b> · 区间 '+(as['区间'][0]>0?'+':'')+as['区间'][0]+'%~'+(as['区间'][1]>0?'+':'')+as['区间'][1]+'% · 上涨 '+_pct(as['上涨占比'])+'</div>';}
+    h4+='<div style="margin-top:6px;color:var(--dim)">'+(as?as['说明']:'')+'</div></div>';
+    c4.innerHTML=h4;b.appendChild(c4);
+  }
+
+  // 近60日场景带
+  const hs=d.history||[];
+  if(hs.length>5){
+    const c5=document.createElement('div');c5.className='card';
+    const COL={'温和上涨':'#4a9eff','结构性牛市':'#2ecc71','结构性熊市':'#e67e22','全面熊市':'#e74c3c','加速暴跌':'#c0392b','阴跌':'#95a5a6','震荡':'#7f8c8d','分化上行':'#9b59b6','分化下行':'#8e44ad','分化横盘':'#bdc3c7','V型反弹':'#f1c40f','暴跌后企稳':'#16a085'};
+    let h5='<div style="font-weight:800;font-size:14px;margin-bottom:8px">🗓️ 近'+hs.length+'日场景</div>';
+    h5+='<div style="display:flex;gap:1px;flex-wrap:wrap">';
+    hs.forEach(function(x){
+      h5+='<div title="'+x.date+' '+x.scene+'（'+x.regime+'/'+x.shape+'）" style="width:9px;height:22px;border-radius:2px;background:'+(COL[x.scene]||'#555')+'"></div>';
+    });
+    h5+='</div><div style="margin-top:8px;font-size:11.5px;color:var(--dim);line-height:1.8">';
+    ['温和上涨','结构性牛市','结构性熊市','全面熊市','阴跌','震荡','分化上行','分化下行','分化横盘'].forEach(function(k){
+      h5+='<span style="display:inline-block;margin-right:10px"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+COL[k]+';margin-right:4px"></span>'+k+'</span>';
+    });
+    h5+='</div>';
+    c5.innerHTML=h5;b.appendChild(c5);
+  }
+
+  // 能力边界
+  const c6=document.createElement('div');c6.className='card';
+  c6.style.borderLeft='2px solid var(--line2)';
+  c6.innerHTML='<div style="font-size:11.5px;color:var(--dim);line-height:1.7">⚠️ <b style="color:var(--fg)">能力边界</b>：'
+    +'13 类次日硬分类准确率 30.5%（众数基线 29.4%、惯性 24.1%）——方向预测很弱；'
+    +'未来5日波动档命中 51.9%（随机 33.3%）——波动档才是可靠部分。'
+    +'历史类比 n=5 无统计意义。本页不含任何仓位建议。</div>';
+  b.appendChild(c6);
 }
 /* ===== 🌡️ 风险状态(波动预测·2026-12-11) ===== */
 let VOLD=null;
