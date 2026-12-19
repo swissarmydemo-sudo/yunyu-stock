@@ -890,7 +890,51 @@ function renderEnv(d, body){
 }
 const myo=isOwner()?null:myOpenCodes();
   const inMy=code=>{if(myo===null)return true;return myo.has(String(code).slice(-6))};
-  /* 场景 + 共振 */
+  /* 我的操作建议 · 按每个账户自己的持仓/自选生成(每人不同) */
+  body.appendChild(sectH3('🎯 我的操作建议', d, 'ops'));
+  if(!authed){body.appendChild(gateCard({icon:'🎯',title:'登录后生成你的操作建议',sub:'按你的成本与战法,给逐股指导',points:['买入 / 持有 / 止盈 / 离场 四种判定','结合板块强弱与 L1 状态机','持仓与自选变动后即时刷新']}))}
+  else{
+    const mine=AUTOH.filter(h=>(h.shares||0)>0&&!h.sell_price).concat(MYH.filter(h=>!h.sell_price));
+    const op=el('div','card');
+    if(!mine.length){
+      const emp=el('div','empty-state');
+      emp.innerHTML='<div class="es-ico">🎯</div><div class="es-t">还没有可指导的持仓</div>'
+        +'<div class="es-s">登记买入价与战法后，这里会按你的成本给出买入 / 持有 / 止盈 / 离场指导</div>';
+      const row=el('div','es-btns');
+      const b1=el('button','btn','🎯 去推荐池挑一只');b1.onclick=()=>showTab('strategy');
+      const b2=el('button','btn ghost','🎒 去自选登记');b2.onclick=()=>showTab('watch');
+      row.appendChild(b1);row.appendChild(b2);emp.appendChild(row);
+      op.appendChild(emp);
+    }
+    else{
+      /* 2026-12-19 整理: 有信号的逐条置顶, 无信号的压成一行紧凑条(原来 5 只全是"暂无信号"占屏) */
+      const _rows=mine.map(h=>{
+        const c6=String(h.code).slice(-6);
+        const q=(d.ret||{})[c6];const cur=(q&&q.price)||h.last||0;const cost=h.cost||0;
+        const pnl=(cur&&cost)?((cur-cost)/cost*100):null;
+        let advice=String(l1For(d,h)||'').trim();
+        if(pnl!=null){if(pnl<=-10)advice='⚠️ 浮亏 '+fmtp(pnl)+' · 逼近止损 · '+advice;else if(pnl>=12)advice='🏆 '+fmtp(pnl)+' 浮盈 · 关注止盈 · '+advice;}
+        return {h:h,cur:cur,cost:cost,pnl:pnl,advice:advice,quiet:/暂无.*信号/.test(advice)};
+      });
+      const _sig=_rows.filter(r=>!r.quiet).sort((a,b)=>(b.pnl==null?-99:b.pnl)-(a.pnl==null?-99:a.pnl));
+      const _quiet=_rows.filter(r=>r.quiet);
+      const _acct=r=>{const a=r.h.acct||'';return (a&&String(r.h.strat||'').indexOf('模拟')<0)?('<span class="pill">'+a+'</span>'):''};
+      _sig.forEach(r=>{
+        op.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(r.h.name,r.h.code)}</span>${bp(r.h.code)}<span class="board">${r.h.strat||'自选'}</span>${_acct(r)}${r.cost?('<span class="pill">买价 '+r.cost.toFixed(2)+'</span>'):''}${r.cur?('<span class="pill">现价 '+r.cur+'</span>'):''}${r.pnl!=null?('<span class="pill '+(r.pnl>=0?'ok':'bad')+'">'+fmtp(r.pnl)+'</span>'):''}</div><div class="why">💡 ${r.advice}</div>`));
+      });
+      if(_quiet.length){
+        const qb=el('div','qhold');
+        qb.appendChild(el('div','qh-t','👀 跟踪中 · 暂无新信号 ('+_quiet.length+'只)'));
+        const ql=el('div','qh-list');
+        _quiet.forEach(r=>ql.appendChild(el('span','qh-i',`${NM(r.h.name,r.h.code)}<span class="qh-p">${String(r.h.strat||'自选').replace('·模拟盘','')}${r.cost?(' · '+r.cost.toFixed(2)):''}</span>`)));
+        qb.appendChild(ql);
+        op.appendChild(qb);
+      }
+    }
+    op.appendChild(el('div','study-note','📌 每只逐股 L1 指导; 完整买卖/卖出登记与复盘在「🎒 自选」。',0));
+    body.appendChild(op);
+  }
+  /* 场景 + 共振(放在操作建议之后: 手机端先给结论, 环境作背景) */
   body.appendChild(sectH3('🧭 今日环境 · '+today, d, 'env'));
   const sce=el('div','card hero-card');
   let sceneHtml=`<div class="scene-bar"><span class="scene-tag">${d.scene&&d.scene.name||'待定'}</span>`;
@@ -976,50 +1020,6 @@ const myo=isOwner()?null:myOpenCodes();
       cdx.appendChild(el('div','study-note',lots>0?('✅ 当前申购资格充足('+lots+'个申购单位), 可参与申购。'):'📌 当前无有效市值/申购资格(沪深打新需市值), 可关注北交所(无市值门槛)。'));
       body.appendChild(cdx);
     }
-  }
-  /* 我的操作建议 · 按每个账户自己的持仓/自选生成(每人不同) */
-  body.appendChild(sectH3('🎯 我的操作建议', d, 'ops'));
-  if(!authed){body.appendChild(gateCard({icon:'🎯',title:'登录后生成你的操作建议',sub:'按你的成本与战法,给逐股指导',points:['买入 / 持有 / 止盈 / 离场 四种判定','结合板块强弱与 L1 状态机','持仓与自选变动后即时刷新']}))}
-  else{
-    const mine=AUTOH.filter(h=>(h.shares||0)>0&&!h.sell_price).concat(MYH.filter(h=>!h.sell_price));
-    const op=el('div','card');
-    if(!mine.length){
-      const emp=el('div','empty-state');
-      emp.innerHTML='<div class="es-ico">🎯</div><div class="es-t">还没有可指导的持仓</div>'
-        +'<div class="es-s">登记买入价与战法后，这里会按你的成本给出买入 / 持有 / 止盈 / 离场指导</div>';
-      const row=el('div','es-btns');
-      const b1=el('button','btn','🎯 去推荐池挑一只');b1.onclick=()=>showTab('strategy');
-      const b2=el('button','btn ghost','🎒 去自选登记');b2.onclick=()=>showTab('watch');
-      row.appendChild(b1);row.appendChild(b2);emp.appendChild(row);
-      op.appendChild(emp);
-    }
-    else{
-      /* 2026-12-19 整理: 有信号的逐条置顶, 无信号的压成一行紧凑条(原来 5 只全是"暂无信号"占屏) */
-      const _rows=mine.map(h=>{
-        const c6=String(h.code).slice(-6);
-        const q=(d.ret||{})[c6];const cur=(q&&q.price)||h.last||0;const cost=h.cost||0;
-        const pnl=(cur&&cost)?((cur-cost)/cost*100):null;
-        let advice=String(l1For(d,h)||'').trim();
-        if(pnl!=null){if(pnl<=-10)advice='⚠️ 浮亏 '+fmtp(pnl)+' · 逼近止损 · '+advice;else if(pnl>=12)advice='🏆 '+fmtp(pnl)+' 浮盈 · 关注止盈 · '+advice;}
-        return {h:h,cur:cur,cost:cost,pnl:pnl,advice:advice,quiet:/暂无.*信号/.test(advice)};
-      });
-      const _sig=_rows.filter(r=>!r.quiet).sort((a,b)=>(b.pnl==null?-99:b.pnl)-(a.pnl==null?-99:a.pnl));
-      const _quiet=_rows.filter(r=>r.quiet);
-      const _acct=r=>{const a=r.h.acct||'';return (a&&String(r.h.strat||'').indexOf('模拟')<0)?('<span class="pill">'+a+'</span>'):''};
-      _sig.forEach(r=>{
-        op.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(r.h.name,r.h.code)}</span>${bp(r.h.code)}<span class="board">${r.h.strat||'自选'}</span>${_acct(r)}${r.cost?('<span class="pill">买价 '+r.cost.toFixed(2)+'</span>'):''}${r.cur?('<span class="pill">现价 '+r.cur+'</span>'):''}${r.pnl!=null?('<span class="pill '+(r.pnl>=0?'ok':'bad')+'">'+fmtp(r.pnl)+'</span>'):''}</div><div class="why">💡 ${r.advice}</div>`));
-      });
-      if(_quiet.length){
-        const qb=el('div','qhold');
-        qb.appendChild(el('div','qh-t','👀 跟踪中 · 暂无新信号 ('+_quiet.length+'只)'));
-        const ql=el('div','qh-list');
-        _quiet.forEach(r=>ql.appendChild(el('span','qh-i',`${NM(r.h.name,r.h.code)}<span class="qh-p">${String(r.h.strat||'自选').replace('·模拟盘','')}${r.cost?(' · '+r.cost.toFixed(2)):''}</span>`)));
-        qb.appendChild(ql);
-        op.appendChild(qb);
-      }
-    }
-    body.appendChild(op);
-    body.appendChild(el('div','study-note','📌 每只逐股 L1 指导; 完整买卖/卖出登记与复盘在「🎒 自选」。',0));
   }
   /* 主仓信号(仅主账号; sim条目为模拟盘磨合, 不用"主仓"字样) */
   if(isOwner()){
@@ -2082,6 +2082,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.41','12-19','信息架构: 「🎯 我的操作建议」提到今日页最上面(手机端不用滑过环境/破晓/燎原/打新才看到结论), 今日环境降为背景说明; 逐股L1提示并入建议卡内'],
     ['v1.0.40','12-19','视觉升级 v2: 报头加双细线刊头(金线段+细线) · 卡片圆角18+两层阴影 · 内层条目去边框改底色层次 · KPI 数字 15→17px 标签缩到10.5 · 表格表头加粗线+斑马行 · 手机端报头收成一行(副标题省略)+KPI 横滑加右侧渐隐吸附+「更多」改单行横滑 · 桌面主区 1180→1038(行宽过长的可读性问题)'],
     ['v1.0.39','12-19','电脑版适配(≥1180px): 左栏 206px 竖排导航(主 7 页 + 更多 8 项, 整块 sticky), 右侧主区放宽到 ~1180px; 窄屏/平板(<1180)完全回退原单列(手机零改动)。做法: 两个 nav 包一层 .navcol(手机 display:contents), .wrap 桌面改 grid'],
     ['v1.0.37','12-19','战法说明纠正: L2 日内做T / ETF 不是独立战法 → 主区只放四战法(指星/燎原/破晓/打新), 另起「叠加层/方向参考(不是独立战法)」区放 L2 做T(叠加层, 服务燎原+指星底仓)与 ETF 主题方向(方向参考); 页头写明四战法口径'],
