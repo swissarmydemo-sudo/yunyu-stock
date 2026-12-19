@@ -387,6 +387,36 @@ details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--d
 .q-src{margin-left:auto;font-size:11px;color:var(--gold);border:1px solid var(--line2);border-radius:8px;padding:2px 7px;white-space:nowrap}
 .q-empty{padding:22px 12px;text-align:center;color:var(--dim);font-size:12.5px}
 .qflash{outline:2px solid var(--gold);outline-offset:3px;border-radius:12px;transition:outline-color .3s}
+
+/* ── 标的卡 v2.0.0(2026-12-19): 任何地方点代码 → 一屏看完这只票 ── */
+#stockCard{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;
+  -webkit-overflow-scrolling:touch;display:none}
+#stockCard.on{display:block}
+.sc-wrap{max-width:760px;margin:0 auto;padding:14px 14px 60px}
+.sc-top{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;
+  background:var(--bg);padding:8px 0 10px}
+.sc-back{background:var(--s6);border:1px solid var(--line);color:var(--txt);border-radius:11px;
+  font:inherit;font-size:13px;padding:7px 12px;cursor:pointer}
+.sc-name{font-size:19px;font-weight:800;letter-spacing:.2px}
+.sc-code{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sc-px{margin-left:auto;text-align:right}
+.sc-px b{font-size:19px;font-variant-numeric:tabular-nums}
+.sc-px span{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.sc-sec{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
+.sc-h{font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:9px}
+.sc-kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
+.sc-kv div span{color:var(--dim);margin-right:5px}
+.sc-chart{width:100%;height:96px;display:block}
+.sc-rng{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:2px}
+.sc-ev{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5}
+.sc-ev:first-child{border-top:0}
+.sc-ev .d{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:11.5px;padding-top:2px}
+.sc-ev .s{flex:none;font-size:10.5px;color:var(--gold);border:1px solid var(--line2);border-radius:7px;
+  padding:1px 6px;height:fit-content;margin-top:1px;white-space:nowrap}
+.sc-ev .t{flex:1;min-width:0}
+.sc-ev .t em{font-style:normal;color:var(--dim);font-size:11.5px;margin-left:5px;font-variant-numeric:tabular-nums}
+.sc-empty{color:var(--dim);font-size:12.5px;padding:6px 0}
+.sc-tag{display:inline-block;font-size:11px;border:1px solid var(--line2);border-radius:7px;padding:1px 6px;margin:0 5px 5px 0;color:var(--dim)}
 /* SDM 驱动长文: 手机端默认折两行, 点块展开(桌面端不折, 无按钮) */
 .sdm-more{display:none}
 @media (max-width:520px){
@@ -568,6 +598,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
   <button id="bnavMore"><i>☰</i><span>更多</span></button>
 </nav>
 
+<div id="stockCard"><div class="sc-wrap" id="scWrap"></div></div>
 <div class="modal-mask hidden" id="qMask" style="z-index:70"></div>
 <div class="qbox hidden" id="qBox">
   <div class="q-in"><input id="qInput" placeholder="输入代码或名称，如 002768 / 国恩" autocomplete="off"><button class="q-x" id="qClose">×</button></div>
@@ -2230,6 +2261,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.0.0','12-19','形态改版·标的卡(第二层): 任何地方点代码 → 全屏标的卡一屏看完 ①我的持仓(自选/自动/模拟, 成本·股数·浮盈) ②近60日走势(全市场日K, 补更到12-17) ③尽调要点(评级/板块/概念/风险旗) ④事件时间线(41天里哪天进候选→点火→买点→离场信号→之后表现)。顶栏🔎 搜索结果也直接开卡; 地址 #s/002768 可收藏可分享。数据: 202 张卡 / 283KB 按需 fetch。今日页与其他页零改动(v1 快照留档)'],
     ['v1.0.44','12-19','手机形态升级四项: ①底部固定导航(今日/推荐/板块/复盘/自选+更多抽屉, ≤520px 隐藏顶部标签条) ②PWA(manifest+sw.js+图标, 网络优先/图片缓存优先, 可加到主屏断网看昨天) ③首屏瘦身(41天数据只内联今日, 其余落 days/<date>.json 按需 fetch, 首屏 gzip 334KB→272KB) ④全站搜代码(顶栏🔎, 输 002768 直接跳到该股在今日建议/推荐池/自选/尽调里的位置并高亮, 同票多来源合并一行)'],
     ['v1.0.43','12-19','研究页(保分类): 研究成果全景原 11 张小卡混排 → 按既有三分类(已生产/观察中/已证伪降级)显式分组, 组内紧凑行(名称+标签+一句描述), 分类与判定规则一字未改; 手机端该块默认收起(只留三色计数), 展开明细按钮切换, 让「研究报告/研究计划」切换按钮回到首屏'],
     ['v1.0.42','12-19','可读性: ①市场研判论点按「盘面/波动/外部」拆行(金色标签+细线分隔, 不再一大坨) ②推荐池五处战法口径说明收成「ⓘ 口径」可展开胶囊(默认收起, 手机端一屏能看到更多) ③SDM 驱动长文手机端折两行+点块展开, 桌面不折 ④复盘「盘面解读」六层在手机端去小方框改细线分行 ⑤修 ▾▸▴ 三个箭头字符在部分字体下变豆腐块(改 ▼▶▲)'],
@@ -2421,7 +2453,7 @@ function qRender(q){
   else{hits=idx.filter(x=>x.code.indexOf(q)>=0||(x.name||'').toLowerCase().indexOf(q)>=0).slice(0,40)}
   if(!hits.length){box.innerHTML='<div class="q-empty">没找到匹配的标的（只在今日建议/推荐池/自选/尽调里找）</div>';return}
   box.innerHTML=hits.map((x,i)=>`<div class="q-row" data-i="${i}"><span class="q-nm">${x.name||'—'}</span><span class="q-cd">${x.code}</span><span class="q-src">${x.srcs.slice(0,3).join(' · ')}</span></div>`).join('');
-  box.querySelectorAll('.q-row').forEach(r=>r.onclick=()=>{const h=hits[+r.dataset.i];qClose();qGo(h.code,h.tab)});
+  box.querySelectorAll('.q-row').forEach(r=>r.onclick=()=>{const h=hits[+r.dataset.i];qClose();openStock(h.code)});
 }
 function qGo(code,tab){
   if(tab==='dd'&&!DDD){showTab('dd');setTimeout(()=>qGo(code,tab),600);return}
@@ -2442,8 +2474,105 @@ function bindQ(){
   $('qInput').oninput=e=>qRender(e.target.value);
   $('qInput').onkeydown=e=>{if(e.key==='Escape')qClose();if(e.key==='Enter'){const f=$('qRes').querySelector('.q-row');if(f)f.click()}};
 }
+
+/* ── 标的卡 v2.0.0 ── */
+let SCCUR=null;
+function scHoldings(code){
+  const out=[];
+  const seen={};
+  const push=(arr,tag)=>{ (arr||[]).forEach(h=>{ if(qCode(h.code)!==code)return;
+    const k=[h.strat,h.shares,h.cost].join('|'); if(seen[k])return; seen[k]=1;
+    out.push(Object.assign({tag:tag},h)) }) };
+  push(MYH,'自选'); push(AUTOH,'自动'); push(SIH,'模拟');
+  return out;
+}
+function scSpark(k){
+  if(!k||k.length<2) return '<div class="sc-empty">暂无走势数据</div>';
+  const ys=k.map(p=>p[1]), mn=Math.min(...ys), mx=Math.max(...ys), rg=(mx-mn)||1;
+  const W=300,H=88,pad=6;
+  const pts=k.map((p,i)=>{const x=pad+(W-2*pad)*i/(k.length-1);const y=H-pad-(H-2*pad)*(p[1]-mn)/rg;return x.toFixed(1)+','+y.toFixed(1)});
+  const up=k[k.length-1][1]>=k[0][1];
+  const col=up?'var(--bad)':'var(--ok)';
+  return `<svg class="sc-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="${pts.join(' ')} ${(W-pad).toFixed(1)},${H} ${pad},${H}" fill="${col}" opacity=".08" stroke="none"/>
+  </svg>
+  <div class="sc-rng"><span>${k[0][0].slice(5)} 收 ${k[0][1].toFixed(2)}</span><span>区间 ${mn.toFixed(2)} – ${mx.toFixed(2)}</span></div>`;
+}
+async function openStock(code,fromHash){
+  code=qCode(code); if(code.length!==6) return;
+  SCCUR=code;
+  const box=$('stockCard'); box.classList.add('on'); document.body.style.overflow='hidden';
+  if(!fromHash) history.replaceState(null,'','#s/'+code);
+  $('scWrap').innerHTML='<div class="sc-top"><button class="sc-back" onclick="closeStock()">‹ 返回</button><span class="sc-name">加载中…</span></div>';
+  let j=null;
+  try{const r=await fetch('stock/'+code+'.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
+  if(SCCUR!==code) return;
+  const k=(j&&j.k)||[], evs=(j&&j.e)||[];
+  const nm=(j&&j.n)||(NMAP&&NMAP.code2name&&NMAP.code2name[code])||'—';
+  const last=k.length?k[k.length-1][1]:null, prev=k.length>1?k[k.length-2][1]:null;
+  const pct=(last!=null&&prev)?(last/prev-1)*100:null;
+  const hs=scHoldings(code);
+  let holdHtml='<div class="sc-empty">当前不在我的持仓/自选里</div>';
+  if(hs.length){
+    holdHtml='<div class="sc-kv">'+hs.map(h=>{
+      const cost=+h.cost||0, sh=+h.shares||0;
+      const pl=(cost&&last)?((last/cost-1)*100):null;
+      return `<div><span>${h.tag}</span>${h.strat||''} ${sh?('· '+sh+'股'):''}${cost?(' · 成本 '+cost.toFixed(2)):''}${pl!=null?(' · <b style="color:'+(pl>=0?'var(--bad)':'var(--ok)')+'">'+pl.toFixed(2)+'%</b>'):''}</div>`;
+    }).join('')+'</div>';
+  }
+  let ddHtml='';
+  const dd=((DDD&&DDD.stocks)||[]).find(x=>qCode(x.code)===code);
+  if(dd){
+    const cs=(dd.concepts||[]).slice(0,8).map(x=>'<span class="sc-tag">'+x+'</span>').join('');
+    ddHtml=`<div class="sc-sec"><div class="sc-h">尽调要点</div>
+      <div class="sc-kv"><div><span>评级</span>${dd.rating||'—'}</div><div><span>板块</span>${(dd.identity||{}).sw1||'—'} / ${(dd.identity||{}).l3||'—'}</div><div><span>市值</span>${(dd.identity||{}).cap_yi||'—'}亿</div></div>
+      ${dd.main?`<div style="font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.6">${dd.main}</div>`:''}
+      ${cs?`<div style="margin-top:9px">${cs}</div>`:''}
+      ${(dd.flags&&dd.flags.length)?`<div style="margin-top:8px;font-size:12px;color:var(--bad)">⚠️ ${dd.flags.join(' · ')}</div>`:''}
+    </div>`;
+  }
+  const evHtml=evs.length? evs.map(e=>{
+    const pr=(e[3]!=null&&e[3]!==undefined)?`<em>@${e[3]}</em>`:'';
+    return `<div class="sc-ev"><div class="d">${e[0].slice(5)}</div><div class="s">${e[1]}</div><div class="t">${e[2]}${pr}</div></div>`;
+  }).join('') : '<div class="sc-empty">这 41 天里它没进过候选池/建议/离场信号</div>';
+  $('scWrap').innerHTML=`
+    <div class="sc-top"><button class="sc-back" onclick="closeStock()">‹ 返回</button>
+      <span class="sc-name">${nm}</span><span class="sc-code">${code}</span>
+      <span class="sc-px">${last!=null?`<b style="color:${(pct==null||pct>=0)?'var(--bad)':'var(--ok)'}">${last.toFixed(2)}</b>`:''}${pct!=null?`<span style="color:${pct>=0?'var(--bad)':'var(--ok)'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span>`:''}</span>
+    </div>
+    <div class="sc-sec"><div class="sc-h">我的持仓</div>${holdHtml}</div>
+    <div class="sc-sec"><div class="sc-h">近 ${k.length||0} 个交易日</div>${scSpark(k)}</div>
+    ${ddHtml}
+    <div class="sc-sec"><div class="sc-h">事件时间线（${evs.length} 条）</div>${evHtml}</div>`;
+  box.scrollTop=0;
+}
+function closeStock(){
+  $('stockCard').classList.remove('on'); document.body.style.overflow=''; SCCUR=null;
+  if(location.hash.indexOf('#s/')===0) history.replaceState(null,'',location.pathname+location.search);
+}
+/* 点代码即开卡: 叶节点文本恰为 6 位代码(可带 sh/sz/bj 前缀) */
+function bindStockClick(){
+  document.addEventListener('click',e=>{
+    if($('stockCard').classList.contains('on'))return;
+    if(e.target.closest('.qbox,#qRes,#navTabs,#navMore,#bnav,#bnavSheet'))return;
+    let n=e.target;
+    for(let i=0;i<4&&n&&n!==document.body;i++,n=n.parentElement){
+      if(n.children&&n.children.length)continue;
+      const t=(n.textContent||'').trim();
+      if(/^(sh|sz|bj)?\d{6}$/.test(t)){e.preventDefault();openStock(t);return}
+    }
+  });
+  window.addEventListener('hashchange',()=>{
+    const m=location.hash.match(/^#s\/(\d{6})$/);
+    if(m)openStock(m[1],true); else if(SCCUR)closeStock();
+  });
+  const m=location.hash.match(/^#s\/(\d{6})$/);
+  if(m)setTimeout(()=>openStock(m[1],true),800);
+}
 function bindNav(){
   bindQ();
+  if(!window.__scBound){window.__scBound=1;bindStockClick()}
   document.querySelectorAll('#navTabs button,#navMore button,#bnav button[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
   const _sh=$('bnavSheet'),_mk=$('bnavMask');
   const _close=()=>{_sh.classList.remove('open');_mk.classList.add('hidden')};
