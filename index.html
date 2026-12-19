@@ -2433,7 +2433,7 @@ function qBuildIndex(){
     idx.push(by[c]);
   };
   const dt=DATE_LIST[DATE_LIST.length-1], d=DAYS[dt]||{};
-  (d.ops||[]).forEach(x=>add(x.code,x.name,'今日建议','today'));
+  (d.ops||[]).forEach(x=>{if(!isOwner()&&!myOpenCodes().has(qCode(x.code)))return;add(x.code,x.name,'今日建议','today')});
   ((d.zhixing||{}).buy||[]).forEach(x=>add(x.code,x.name,'指星','strategy'));
   ((d.zhixing||{}).hold||[]).forEach(x=>add(x.code,x.name,'指星持仓','strategy'));
   const ly=d.liaoyuan||{};
