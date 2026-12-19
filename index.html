@@ -1203,7 +1203,7 @@ let MV=null,MVQ=false;
 function mvDirCls(d){d=String(d||'');return d.indexOf('看多')>=0||d.indexOf('偏高')>=0?'ok':d.indexOf('看空')>=0||d.indexOf('偏低')>=0?'bad':'wait'}
 function renderMarket(){
   const b=$('marketBody');if(!b)return;
-  if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'🌏',title:'登录后查看市场研判',sub:'每周观点 · 情景概率 · 板块方向评级',points:['一句话结论 + 三情景概率','宽度/量能/波动/仓位 温度计','板块方向评级与本周观察点','汇丰视角对照(外部锚)']}));return}
+  if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'🌏',title:'登录后查看市场研判',sub:'每周观点 · 情景概率 · 板块方向评级',points:['一句话结论 + 三情景概率','宽度/量能/波动/仓位 温度计','板块方向评级与本周观察点','外部锚一句话(不转载外部机构原文)']}));return}
   if(MV){paintMarket(b);return}
   if(MVQ)return;MVQ=true;
   b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">🌏 加载市场研判…</div>';
@@ -1276,16 +1276,8 @@ function paintMarket(b){
     d.risks.forEach(r=>cr.appendChild(el('div','why mv-rk','· '+r)));
     b.appendChild(cr);
   }
-  // 汇丰视角
-  const hb=d.hsbc||{};
-  if((hb.items||[]).length){
-    b.appendChild(el('h3','','🏦 汇丰视角(外部锚 · '+hb.as_of+')',0));
-    const ch=el('div','card');
-    hb.items.forEach(it=>ch.appendChild(el('div','sitem','<div class="top"><span class="nm">'+it.k+'</span><span class="mv-st '+mvDirCls(it.dir)+'">'+it.dir+'</span></div>'+(it.note?('<div class="why">'+it.note+'</div>'):'')),0));
-    if(hb.fed)ch.appendChild(el('div','study-note','🏛️ '+hb.fed,0));
-    if(hb.themes)ch.appendChild(el('div','study-note','💡 主题：'+hb.themes,0));
-    b.appendChild(ch);
-  }
+  // 外部锚(一句话, 2026-12-19 Frank: 外部机构观点只引用不整块搬)
+  if(d.external)b.appendChild(el('div','study-note','🌐 '+d.external,0));
   // 上周复盘
   if(d.review&&(d.review.text||d.review.realized!=null)){
     b.appendChild(el('h3','','🔁 上期判断复盘',0));
@@ -1958,6 +1950,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.35','12-19','市场研判: 撤掉「汇丰视角」整块(资产方向表/FOMC路径/主题原文不再上站, market_view.json 也不再带 hsbc 字段), 改为一句本人转述的外部锚; 观点区补「观点写于 X 天前 / 已降级自动兜底」提示'],
     ['v1.0.34','12-19','新增「🌏 市场研判」页(学汇丰《每月专讯》骨架): 一句话结论+立场徽章 → 三情景概率条 → 环境温度计 → 波动与仓位(基准仓位) → 板块方向评级(看多/中性/看空+理由) → 本周观察点(带判据) → 风险清单 → 汇丰视角外部锚(中国/港股/美股/黄金/美债/原油 + FOMC路径) → 上期判断复盘。数据 scripts/build_market_view.py 每日挂 23:30 站点刷新链, 观点文字取 data/market_view_notes.json(我手写, 超10天降级自动兜底)'],
     ['v1.0.33','12-19','首页环境卡加 KPI 横向数据条(宽度/量能/权重成长/情绪/涨跌停净, 带阈值配色)+指数一行, 场景 note 只留判读结论不再重复数字 · SDM 板块树折叠加过渡(展开淡入下滑/收起先淡出), 尊重 reduced-motion'],
     ['v1.0.32','12-19','今日「我的操作建议」重排: 有信号的置顶(按盈亏排序), 无信号的压成一行紧凑条(原来5只全写"暂无新信号"占屏), 模拟盘标签不再重复、买价统一两位小数 · 尽调「详情」六维分改两列+综合分 · 雷达卡行业·市值不换行、图例缩短并提示前40只截断 · 复盘页加分段吸顶导航(盘面/持仓/已平仓/历史/体系), 无信号持仓不再铺一行why'],
