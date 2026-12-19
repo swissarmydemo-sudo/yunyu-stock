@@ -407,6 +407,11 @@ details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--d
 .sc-kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
 .sc-kv div span{color:var(--dim);margin-right:5px}
 .sc-chart{width:100%;height:96px;display:block}
+.sc-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:4px}
+.sc-lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.sc-lg i.ln{width:14px;height:0;border-top:1.5px dashed var(--gold);border-radius:0;vertical-align:middle}
+.sc-fw{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;margin-top:3px}
+.sc-fw .up{color:var(--bad)}.sc-fw .down{color:var(--ok)}
 .sc-rng{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:2px}
 .sc-ev{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5}
 .sc-ev:first-child{border-top:0}
@@ -2261,6 +2266,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.0','12-19','标的卡二次升级(对其他用户也开放, 按各自持仓): ①走势图叠上成本线(金虚线)+我的买/卖点(红/青点, 按 buy_time/sell_time 落位)+信号点 ②事件时间线每条带 T+1/T+5/T+20 收益(信号到底准不准) ③我的持仓行加买入日期。顶栏🔎 扩到全市场 5687 只 + 拼音首字母/全拼/中文模糊(gegf、GEGF、国股 都能中); 没收录事件卡的票点开有全市场 60 日走势兜底。主账号专属事件(今日建议/指星持仓/指星卖出)对其他用户隐藏, 除非那只票在他自己持仓里'],
     ['v2.0.0','12-19','形态改版·标的卡(第二层): 任何地方点代码 → 全屏标的卡一屏看完 ①我的持仓(自选/自动/模拟, 成本·股数·浮盈) ②近60日走势(全市场日K, 补更到12-17) ③尽调要点(评级/板块/概念/风险旗) ④事件时间线(41天里哪天进候选→点火→买点→离场信号→之后表现)。顶栏🔎 搜索结果也直接开卡; 地址 #s/002768 可收藏可分享。数据: 202 张卡 / 283KB 按需 fetch。今日页与其他页零改动(v1 快照留档)'],
     ['v1.0.44','12-19','手机形态升级四项: ①底部固定导航(今日/推荐/板块/复盘/自选+更多抽屉, ≤520px 隐藏顶部标签条) ②PWA(manifest+sw.js+图标, 网络优先/图片缓存优先, 可加到主屏断网看昨天) ③首屏瘦身(41天数据只内联今日, 其余落 days/<date>.json 按需 fetch, 首屏 gzip 334KB→272KB) ④全站搜代码(顶栏🔎, 输 002768 直接跳到该股在今日建议/推荐池/自选/尽调里的位置并高亮, 同票多来源合并一行)'],
     ['v1.0.43','12-19','研究页(保分类): 研究成果全景原 11 张小卡混排 → 按既有三分类(已生产/观察中/已证伪降级)显式分组, 组内紧凑行(名称+标签+一句描述), 分类与判定规则一字未改; 手机端该块默认收起(只留三色计数), 展开明细按钮切换, 让「研究报告/研究计划」切换按钮回到首屏'],
@@ -2518,18 +2524,44 @@ function scHoldings(code){
   push(MYH,'自选'); push(AUTOH,'自动'); push(SIH,'模拟');
   return out;
 }
-function scSpark(k){
+function scSpark(k, hs, evs){
   if(!k||k.length<2) return '<div class="sc-empty">暂无走势数据</div>';
-  const ys=k.map(p=>p[1]), mn=Math.min(...ys), mx=Math.max(...ys), rg=(mx-mn)||1;
-  const W=300,H=88,pad=6;
-  const pts=k.map((p,i)=>{const x=pad+(W-2*pad)*i/(k.length-1);const y=H-pad-(H-2*pad)*(p[1]-mn)/rg;return x.toFixed(1)+','+y.toFixed(1)});
+  const costs=(hs||[]).map(h=>+h.cost).filter(v=>v>0);
+  const ys=k.map(p=>p[1]).concat(costs);
+  const mn=Math.min(...ys), mx=Math.max(...ys), rg=(mx-mn)||1;
+  const W=300,H=96,pad=8;
+  const X=i=>pad+(W-2*pad)*i/(k.length-1);
+  const Y=v=>H-pad-(H-2*pad)*(v-mn)/rg;
+  const pts=k.map((p,i)=>X(i).toFixed(1)+','+Y(p[1]).toFixed(1));
   const up=k[k.length-1][1]>=k[0][1];
   const col=up?'var(--bad)':'var(--ok)';
+  /* 日期→图上位置: 取第一个 >= 该日的点 */
+  const idxOf=d=>{for(let i=0;i<k.length;i++)if(k[i][0]>=d)return i;return -1};
+  /* ① 成本线(每笔持仓一条虚线) */
+  const costLines=costs.map(c=>`<line x1="${pad}" x2="${W-pad}" y1="${Y(c).toFixed(1)}" y2="${Y(c).toFixed(1)}" stroke="var(--gold)" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/>`).join('');
+  /* ② 我的买卖点(按买/卖日期落在线上) */
+  let nBuy=0,nSell=0;
+  const myMarks=(hs||[]).map(h=>{let s='';
+    const bd=String(h.buy_time||h.added||'').slice(0,10);
+    if(bd){const i=idxOf(bd);if(i>=0){nBuy++;s+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(k[i][1]).toFixed(1)}" r="3.2" fill="var(--bad)" stroke="var(--card)" stroke-width="1"/>`}}
+    const sd=String(h.sell_time||'').slice(0,10);
+    if(sd){const i=idxOf(sd);if(i>=0){nSell++;s+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(k[i][1]).toFixed(1)}" r="3.2" fill="var(--ok)" stroke="var(--card)" stroke-width="1"/>`}}
+    return s;
+  }).join('');
+  /* ③ 信号点(买点/点火/推荐/今日建议)淡蓝小点 */
+  const sigMarks=(evs||[]).filter(e=>/买点|点火|推荐|今日建议|候选/.test(e[1])).map(e=>{const i=idxOf(e[0]);if(i<0)return '';return `<circle cx="${X(i).toFixed(1)}" cy="${Y(k[i][1]).toFixed(1)}" r="1.7" fill="var(--accent)" opacity=".6"/>`}).join('');
+  const lg=[];
+  if(nBuy)lg.push('<i style="background:var(--bad)"></i>买入');
+  if(nSell)lg.push('<i style="background:var(--ok)"></i>卖出');
+  if(costs.length)lg.push('<i class="ln"></i>成本');
+  if(sigMarks)lg.push('<i style="background:var(--accent);opacity:.6"></i>信号');
   return `<svg class="sc-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
     <polyline points="${pts.join(' ')} ${(W-pad).toFixed(1)},${H} ${pad},${H}" fill="${col}" opacity=".08" stroke="none"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    ${costLines}${sigMarks}${myMarks}
   </svg>
-  <div class="sc-rng"><span>${k[0][0].slice(5)} 收 ${k[0][1].toFixed(2)}</span><span>区间 ${mn.toFixed(2)} – ${mx.toFixed(2)}</span></div>`;
+  <div class="sc-rng"><span>${k[0][0].slice(5)} 收 ${k[0][1].toFixed(2)}</span><span>区间 ${mn.toFixed(2)} – ${mx.toFixed(2)}</span></div>
+  ${lg.length?`<div class="sc-lg">${lg.join('')}</div>`:''}`;
 }
 async function openStock(code,fromHash){
   code=qCode(code); if(code.length!==6) return;
@@ -2540,7 +2572,10 @@ async function openStock(code,fromHash){
   let j=null;
   try{const r=await fetch('stock/'+code+'.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
   if(SCCUR!==code) return;
-  let k=(j&&j.k)||[]; const evs=(j&&j.e)||[];
+  let k=(j&&j.k)||[]; let evs=(j&&j.e)||[];
+  /* 主账号专属事件(今日建议/指星持仓/指星卖出)不给其他用户看: 除非那只票在他自己的持仓/自选里(与站内"我的操作建议"同口径) */
+  const _OWNEV=['今日建议','指星持仓','指星卖出'];
+  if(!isOwner()){const _mine=myOpenCodes();if(!_mine.has(code))evs=evs.filter(e=>_OWNEV.indexOf(e[1])<0)}
   if(!k.length&&!j){const kl=await loadKlineAll();const a=kl&&kl.k&&kl.k[code];if(a&&a.length){const off=kl.d.length-a.length;k=a.map((v,i)=>[kl.d[i+off],v])}}
   const nm=(j&&j.n)||(NMAP&&NMAP.code2name&&NMAP.code2name[code])||'—';
   const last=k.length?k[k.length-1][1]:null, prev=k.length>1?k[k.length-2][1]:null;
@@ -2551,7 +2586,7 @@ async function openStock(code,fromHash){
     holdHtml='<div class="sc-kv">'+hs.map(h=>{
       const cost=+h.cost||0, sh=+h.shares||0;
       const pl=(cost&&last)?((last/cost-1)*100):null;
-      return `<div><span>${h.tag}</span>${h.strat||''} ${sh?('· '+sh+'股'):''}${cost?(' · 成本 '+cost.toFixed(2)):''}${pl!=null?(' · <b style="color:'+(pl>=0?'var(--bad)':'var(--ok)')+'">'+pl.toFixed(2)+'%</b>'):''}</div>`;
+      return `<div><span>${h.tag}</span>${h.strat||''} ${sh?('· '+sh+'股'):''}${cost?(' · 成本 '+cost.toFixed(2)):''}${h.buy_time?(' · '+String(h.buy_time).slice(5,10)+' 买'):''}${pl!=null?(' · <b style="color:'+(pl>=0?'var(--bad)':'var(--ok)')+'">'+pl.toFixed(2)+'%</b>'):''}</div>`;
     }).join('')+'</div>';
   }
   let ddHtml='';
@@ -2567,7 +2602,12 @@ async function openStock(code,fromHash){
   }
   const evHtml=evs.length? evs.map(e=>{
     const pr=(e[3]!=null&&e[3]!==undefined)?`<em>@${e[3]}</em>`:'';
-    return `<div class="sc-ev"><div class="d">${e[0].slice(5)}</div><div class="s">${e[1]}</div><div class="t">${e[2]}${pr}</div></div>`;
+    let fw='';
+    if(e[4]&&e[4].length){
+      const lab=['T+1','T+5','T+20'];
+      fw='<div class="sc-fw">'+e[4].map((v,i)=>v==null?'':`<span class="${v>=0?'up':'down'}">${lab[i]} ${v>=0?'+':''}${v}%</span>`).join('')+'</div>';
+    }
+    return `<div class="sc-ev"><div class="d">${e[0].slice(5)}</div><div class="s">${e[1]}</div><div class="t">${e[2]}${pr}</div>${fw}</div>`;
   }).join('') : (j?'<div class="sc-empty">这 41 天里它没进过候选池/建议/离场信号</div>':'<div class="sc-empty">未收录事件卡（近 41 天没进过候选池/建议/持仓/尽调），只有全市场走势</div>');
   $('scWrap').innerHTML=`
     <div class="sc-top"><button class="sc-back" onclick="closeStock()">‹ 返回</button>
@@ -2575,7 +2615,7 @@ async function openStock(code,fromHash){
       <span class="sc-px">${last!=null?`<b style="color:${(pct==null||pct>=0)?'var(--bad)':'var(--ok)'}">${last.toFixed(2)}</b>`:''}${pct!=null?`<span style="color:${pct>=0?'var(--bad)':'var(--ok)'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span>`:''}</span>
     </div>
     <div class="sc-sec"><div class="sc-h">我的持仓</div>${holdHtml}</div>
-    <div class="sc-sec"><div class="sc-h">近 ${k.length||0} 个交易日</div>${scSpark(k)}</div>
+    <div class="sc-sec"><div class="sc-h">近 ${k.length||0} 个交易日</div>${scSpark(k,hs,evs)}</div>
     ${ddHtml}
     <div class="sc-sec"><div class="sc-h">事件时间线（${evs.length} 条）</div>${evHtml}</div>`;
   box.scrollTop=0;
