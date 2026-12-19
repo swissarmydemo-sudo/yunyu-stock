@@ -417,7 +417,7 @@ details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--d
 .hr .bw{flex:0 0 88px;margin:0}
 .hr .hv{flex:0 0 96px}
 .hr .hv i{font-style:normal}
-.hr .hm{color:var(--dim);font-size:10.5px}
+.hr .hm{color:var(--dim);font-size:10.5px;white-space:nowrap}
 .sc-chart{width:100%;height:96px;display:block}
 .sc-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:4px}
 .sc-lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
@@ -1738,15 +1738,19 @@ async function renderCheckup(){
   let sc=CHKQ; if(!sc){try{const r=await fetch('advice_score.json',{cache:'no-store'});if(r.ok){sc=await r.json();CHKQ=sc}}catch(e){}}
   if(sc){
     const segs=sc.segs||[];
-    const hrow=(lbl,v,mk)=>{
+    const hrow=(lbl,key,v,ex)=>{
       if(!v)return `<div class="hr"><span class="hl">${lbl}</span><span style="color:var(--dim)">—</span></div>`;
       const w=Math.max(0,Math.min(100,v.win));
       const col=v.avg>=0?'var(--bad)':'var(--ok)';
-      const d=mk&&mk[lbl.replace('+','').toLowerCase()]!==undefined?mk[lbl.replace('+','').toLowerCase()]:null;
+      let eh='<span class="hm"></span>';
+      if(ex){
+        const ec=ex.avg>=0?'var(--bad)':'var(--ok)';
+        const sig=ex.t!=null&&Math.abs(ex.t)>=2;
+        eh=`<span class="hm">超额 <i style="font-style:normal;color:${ec}">${ex.avg>=0?'+':''}${ex.avg}%</i> t=${ex.t==null?'—':ex.t}${sig?'':'<span style="opacity:.6"> 不显著</span>'}</span>`;
+      }
       return `<div class="hr"><span class="hl">${lbl}</span>`+
         `<span class="bw"><i style="width:${w}%;background:var(--gold)"></i><b></b></span>`+
-        `<span class="hv">${v.win}% <i style="color:${col}">${v.avg>=0?'+':''}${v.avg}%</i></span>`+
-        `<span class="hm">${d==null?'':'大盘 '+(d>=0?'+':'')+d+'%'}</span></div>`;
+        `<span class="hv">${v.win}% <i style="color:${col}">${v.avg>=0?'+':''}${v.avg}%</i></span>`+eh+`</div>`;
     };
     let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">按版本分段 · 胜率条(中线=50%) / 平均收益</span></h3>';
     ['指星','燎原','破晓'].forEach(st=>{
@@ -1755,11 +1759,12 @@ async function renderCheckup(){
       g.forEach(x=>{
         if(!x.n){t+=`<div style="margin:4px 0 2px"><span style="color:var(--dim);font-size:11px">${x.v} · ${x.f.slice(5)} 起 · 暂无推荐</span></div>`;return}
         t+=`<div style="margin:6px 0 2px"><span style="font-size:12px">${x.v}</span><span style="color:var(--dim);font-size:11px"> · ${x.f.slice(5)}~${x.t.slice(5)} · ${x.n}条</span></div>`;
-        t+=hrow('T+1',x.t1,x.mkt)+hrow('T+5',x.t5,x.mkt)+hrow('T+20',x.t20,x.mkt);
-        if(st==='破晓'&&x.o1)t+=hrow('开盘卖',x.o1,null);
+        const ex=x.excess||{};
+        t+=hrow('T+1','t1',x.t1,ex.t1)+hrow('T+5','t5',x.t5,ex.t5)+hrow('T+20','t20',x.t20,ex.t20);
+        if(st==='破晓'&&x.o1)t+=`<div class="hr"><span class="hl">开盘卖</span><span class="hv">${x.o1.win}% <i style="color:${x.o1.avg>=0?'var(--bad)':'var(--ok)'}">${x.o1.avg>=0?'+':''}${x.o1.avg}%</i></span></div>`;
       });
     });
-    t+='<div class="study-note" style="margin-top:8px">口径: 信号日收盘→T+N 收盘; 破晓「开盘卖」= T+1 开盘卖(它的实际卖点); 大盘=全市场等权指数同期均值(剥掉 beta 才看得出选股有没有用)。<br>分段依据: 战法手册版本日期 + 引擎切换(指星 08:30→prod_spike、破晓 poxiao2 08-18 主排序切 RF), 同名战法不同版本不混算; 某段不足 20 条只看方向不当定论。</div></div>';
+    t+='<div class="study-note" style="margin-top:8px">口径: 信号日收盘→T+N 收盘; 破晓「开盘卖」= T+1 开盘卖(它的实际卖点); 超额=逐条减同期全市场等权指数收益(配对检验), t≥2 才算显著, 否则只是噪声。<br>分段依据: 战法手册版本日期 + 引擎切换(指星 08:30→prod_spike、破晓 poxiao2 08-18 主排序切 RF), 同名战法不同版本不混算; 某段不足 20 条只看方向不当定论。</div></div>';
     b.innerHTML+=t;
   }
 }
@@ -2388,6 +2393,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.6','12-19','看板加统计检验: 每行给出「超额=逐条减同期全市场等权」+ t 值, |t|<2 标「不显著」(噪声不当结论)。首版读数: 唯一显著为正的是已停用的旧指星 v8(191条, T+1 超额+0.57% t=3.05, T+20 +3.94% t=5.23); 现行指星 v9 29条全周期负超额(T+20 -5.1% t=-2.08 显著为负); 燎原 T+5 超额+1.41% t=2 勉强; 破晓 RF 300条 T+1 超额+0.22% t=0.95 不显著; 各新版本段 10-12 条, 无指示意义'],
     ['v2.1.5','12-19','体检页可视化: 准确率看板改成条形图(胜率条带 50% 中线 + 平均收益红绿字 + 大盘对比), 持仓行加距止损进度条(越短越危险)'],
     ['v2.1.4','12-19','准确率看板改成按版本分段(Frank: 同名战法版本很多, 混算会误导): 指星分 v8旧08:30 / v9 prod_spike / v9.3.0体制闸v2(暂无推荐); 燎原分 v9.2前 / v9.2.0位置闸 / v9.4.0单票1只; 破晓分 v5 / poxiao2 LGBM / poxiao2-rf RF(08-18 切主排序, 同天两模型只取主排序那只不重复计数)。每段各自配同期大盘基线。分段依据写在看板脚注'],
     ['v2.1.3','12-19','体检页两处补齐: ①准确率看板样本从 41 天拉到 5 个月(698 条: 指星 220/燎原 154/破晓 324), 历史取自 daily_recommendations + poxiao2_reco_hist + liaoyuan.signals ②止损价可以自己设了(体检行里点「设止损」, 存进自己的自选; 自己设的优先→再沿用今日建议的止损), 其他用户不再是无止损裸奔'],
