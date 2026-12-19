@@ -34,7 +34,8 @@ h1 small{color:var(--dim);font-weight:400;letter-spacing:.2px;font-size:12px;dis
 .btn.gold:hover{filter:brightness(1.06)}
 .btn.ghost{color:var(--dim)}
 .btn.acct-btn{margin-left:6px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
-.nav-tab{position:sticky;top:0;z-index:30;display:flex;gap:5px;margin-bottom:16px;background:var(--s5);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(14px);overflow-x:auto;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+.nav-tab{position:sticky;top:0;z-index:30;display:flex;gap:5px;margin-bottom:16px;background:var(--s5);border:1px solid var(--line);border-radius:14px;padding:5px;backdrop-filter:blur(14px);overflow-x:auto;box-shadow:0 8px 26px rgba(0,0,0,.22);scrollbar-width:none}
+.nav-tab::-webkit-scrollbar{display:none}
 .nav-tab button{flex:1;white-space:nowrap;border:0;background:transparent;color:var(--dim);padding:9px 11px;border-radius:11px;cursor:pointer;font-size:13.5px;transition:.15s}
 .nav-tab button:hover{color:var(--txt);background:rgba(90,169,230,.08)}
 .nav-tab button.on{background:oklch(.80 .13 72/.14);color:var(--gold);font-weight:650;box-shadow:inset 0 0 0 1px oklch(.80 .13 72/.30)}
