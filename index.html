@@ -524,6 +524,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
     <button data-tab="review">⚡ 复盘</button>
     <button data-tab="dd">🔍 尽调</button>
     <button data-tab="watch">🎒 自选</button>
+    <button data-tab="checkup">🩺 体检</button>
   </nav>
   <nav class="nav-more" id="navMore">
     <span class="nm-lbl">更多</span>
@@ -542,6 +543,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
   <div id="tab-market" class="hidden"><div id="marketBody"></div></div>
   <div id="tab-strategy" class="hidden"><div id="strategyBody"></div></div>
   <div id="tab-watch" class="hidden"><div id="watchBody"></div></div>
+  <div id="tab-checkup" class="hidden"><div id="checkupBody"></div></div>
   <div id="tab-sdm" class="hidden"><div id="sdmBody"></div></div>
   <div id="tab-dd" class="hidden">
     <div class="card"><div class="row">
@@ -585,6 +587,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
   <div class="bs-grid">
     <button data-tab="market">🌏 市场研判</button>
     <button data-tab="dd">🔍 尽调</button>
+    <button data-tab="checkup">🩺 体检</button>
     <button data-tab="history">📜 历史</button>
     <button data-tab="scene">🎬 场景</button>
     <button data-tab="vol">🌡️ 风险状态</button>
@@ -1593,7 +1596,7 @@ function showTab(t){
   CUR=t;
   document.querySelectorAll('#navTabs button,#navMore button,#bnav button[data-tab],#bnavSheet button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const _bm=$('bnavMore');if(_bm)_bm.classList.toggle('on',['today','strategy','sdm','review','watch'].indexOf(t)<0);
-  ['today','market','strategy','watch','sdm','history','review','dd','scene','vol','policy','warfare','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+  ['today','market','strategy','watch','sdm','history','review','dd','checkup','scene','vol','policy','warfare','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
   if(t==='market')renderMarket();
   if(t==='strategy')renderToday();
@@ -1602,6 +1605,7 @@ function showTab(t){
   if(t==='history'){HISTI=DATE_LIST.length-1;fillHistSel();renderHist()}
   if(t==='review'){const _rvdb=document.querySelector('#tab-review .datebar');if(_rvdb)_rvdb.style.display=authed?'':'none';RVI=DATE_LIST.length-1;fillReviewSel();renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'));const sel=$('rvDate');if(sel)sel.onchange=async()=>{RVI=+$('rvDate').value;const _rv=$('reviewBody');try{renderReview(await loadDay(DATE_LIST[RVI]),_rv)}catch(e){_rv.innerHTML='<div class="card" style="color:var(--bad)">'+DATE_LIST[RVI]+' 数据加载失败：'+e+'</div>'}}}
   if(t==='dd')renderDD();
+  if(t==='checkup')renderCheckup();
   if(t==='scene')renderScene();
   if(t==='vol')renderVol();
   if(t==='policy')renderPolicy();
@@ -1643,6 +1647,85 @@ function ddLoadBench(cb){
   fetch('dd_benchmark.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{DDBEN=d;cb&&cb()}).catch(()=>{DDBEN={bench:{}};cb&&cb()});
 }
 function ddSetView(v){DDVIEW=v;document.querySelectorAll('.ddview').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderDDList()}
+
+/* ===== 🩺 体检 (2026-12-19 Frank「做吧」) =====
+   上: 我的持仓体检(成本/现价/盈亏/止损线/距止损%/今日建议/近3条事件, 按距止损近→远排)
+   下: 建议准确率看板(每个战法给的推荐, 事后 T+1/T+5/T+20 真实表现) */
+let CHK=null, CHKQ=null;
+function myPositions(){
+  /* 未平仓持仓: 手动自选 MYH + 自动/真实持仓 AUTOH(同代码合并, 股数相加, 成本加权) */
+  const m={};
+  const add=(h,tag)=>{
+    const c=String(h.code||'').replace(/\D/g,'').slice(-6); if(c.length!==6)return;
+    if(h.sell_price)return;
+    const sh=+h.shares||0; if(!sh)return;
+    if(!m[c])m[c]={code:c,name:h.name||(NMAP&&NMAP.code2name&&NMAP.code2name[c])||'',shares:0,cost:0,tags:[],buy:''};
+    const o=m[c]; o.shares+=sh; o.cost+=sh*(+h.cost||0); if(tag&&o.tags.indexOf(tag)<0)o.tags.push(tag);
+    const bt=String(h.buy_time||h.added||'').slice(0,10); if(bt&&(!o.buy||bt<o.buy))o.buy=bt;
+    if(!o.name&&h.name)o.name=h.name;
+  };
+  (MYH||[]).forEach(h=>add(h,'自选'));
+  (AUTOH||[]).forEach(h=>add(h,'自动'));
+  return Object.values(m).map(o=>Object.assign(o,{avg:o.shares?o.cost/o.shares:0}));
+}
+async function renderCheckup(){
+  const b=$('checkupBody'); if(!b)return;
+  b.innerHTML='<div class="card">加载中…</div>';
+  if(!authed){b.innerHTML='<div class="card"><div class="lockpad"><div style="font-size:28px;opacity:.5">🔒</div><div style="font-weight:700;margin:8px 0">登录后看你的持仓体检</div><div style="font-size:12px;color:var(--dim);margin-bottom:12px">持仓只属于你, 随账号云端保存</div><button class="btn" onclick="openAuth()">🔐 登录 / 注册</button></div></div>';return}
+  const d=DAYS[DATE_LIST[TODAYI]]||{};
+  const ret=d.ret||{};
+  const pos=myPositions();
+  /* 逐只取标的卡(止损价/事件/现价兜底) */
+  const cards={};
+  await Promise.all(pos.map(async p=>{try{const r=await fetch('stock/'+p.code+'.json',{cache:'no-store'});if(r.ok)cards[p.code]=await r.json()}catch(e){}}));
+  const rows=pos.map(p=>{
+    const j=cards[p.code]||{}; const k=j.k||[];
+    const q=ret[p.code]; let cur=q&&q.price; if(!cur&&k.length)cur=k[k.length-1][1];
+    const pnl=(cur&&p.avg)?(cur/p.avg-1)*100:null;
+    const sl=+j.sl>0?+j.sl:null;
+    const dist=(sl&&cur)?(cur-sl)/cur*100:null;
+    let adv=''; (j.e||[]).forEach(e=>{if(e[1]==='今日建议'&&e[0]>=String(d.date||''))adv=e[2]||''});
+    const evs=(j.e||[]).slice(0,3).map(e=>`${String(e[0]).slice(5)} ${e[1]}`).join(' · ');
+    return {p,cur,pnl,sl,dist,adv,evs};
+  }).sort((a,b2)=>{const x=a.dist==null?999:a.dist,y=b2.dist==null?999:b2.dist;return x-y||(b2.pnl||0)-(a.pnl||0)});
+  const pnlSum=rows.reduce((s,r)=>s+((r.cur&&r.p.avg)?(r.cur-r.p.avg)*r.p.shares:0),0);
+  let h='<div class="card"><h3 style="margin:0 0 8px">💼 我的持仓体检 <span style="font-weight:400;font-size:11px;color:var(--dim)">'+rows.length+' 只未平仓 · 浮动盈亏 '+ (pnlSum>=0?'+':'') + pnlSum.toFixed(0) +' 元</span></h3>';
+  if(!rows.length)h+='<div class="study-note">当前没有未平仓持仓。</div>';
+  rows.forEach(r=>{
+    const dc=r.dist==null?'':(r.dist<3?'bad':(r.dist<8?'warn':'ok'));
+    const col=dc==='bad'?'var(--bad)':(dc==='warn'?'var(--gold)':'var(--dim)');
+    h+=`<div class="sitem" style="cursor:pointer" onclick="openStock('${r.p.code}')"><div class="top">`+
+      `<span class="nm">${r.p.name||r.p.code}</span>${bp(r.p.code)}`+
+      (r.p.avg?`<span class="pill">成本 ${r.p.avg.toFixed(2)}</span>`:'')+
+      (r.cur?`<span class="pill">现价 ${(+r.cur).toFixed(2)}</span>`:'')+
+      (r.pnl!=null?`<span class="pill ${r.pnl>=0?'ok':'bad'}">${fmtp(r.pnl)}</span>`:'')+
+      (r.sl?`<span class="pill" style="color:${col}">距止损 ${r.dist!=null?r.dist.toFixed(1)+'%':'—'}</span>`:'')+
+      `</div><div class="why">`+
+      (r.sl?`止损 ${r.sl.toFixed(2)}`:'未设止损线')+
+      (r.p.shares?` · ${r.p.shares}股`:'')+
+      (r.p.buy?` · ${r.p.buy} 建仓`:'')+
+      (r.adv?` · 今日: ${String(r.adv).slice(0,26)}`:'')+
+      (r.evs?`<br>${r.evs}`:'')+`</div></div>`;
+  });
+  h+='<div class="study-note" style="margin-top:8px">按「距止损」由近到远排 · 点一行开标的卡 · 止损价来自今日建议</div></div>';
+  b.innerHTML=h;
+  /* 下: 建议准确率 */
+  let sc=CHKQ; if(!sc){try{const r=await fetch('advice_score.json',{cache:'no-store'});if(r.ok){sc=await r.json();CHKQ=sc}}catch(e){}}
+  if(sc){
+    const cell=v=>v?`${v.win}% <span style="color:var(--dim)">/ ${v.avg>=0?'+':''}${v.avg}%</span>`:'—';
+    const order=['指星','燎原','燎原·前2','燎原·后3','破晓'];
+    let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">'+sc.window.from.slice(5)+'~'+sc.window.to.slice(5)+' · 胜率 / 平均收益</span></h3>';
+    t+='<div class="sc-kv">';
+    order.forEach(k=>{const v=sc.by&&sc.by[k]; if(!v||!v.n)return;
+      const mk=(sc.mkt||{})[k];
+      t+=`<div><b>${k}</b> · ${v.n}条<br><span style="color:var(--dim)">T+1</span> ${cell(v.t1)} · <span style="color:var(--dim)">T+5</span> ${cell(v.t5)} · <span style="color:var(--dim)">T+20</span> ${cell(v.t20)}`+
+        (k==='破晓'?`<br><span style="color:var(--dim)">T+1开盘卖</span> ${cell(v.o1)}`:'')+
+        (mk?`<br><span style="color:var(--dim);font-size:11px">同期大盘 T+1 ${mk.t1==null?'—':(mk.t1>=0?'+':'')+mk.t1+'%'} · T+5 ${mk.t5==null?'—':(mk.t5>=0?'+':'')+mk.t5+'%'} · T+20 ${mk.t20==null?'—':(mk.t20>=0?'+':'')+mk.t20+'%'}</span>`:'')+`</div>`;
+    });
+    t+='</div><div class="study-note" style="margin-top:8px">口径: 信号日收盘→T+N 收盘; 破晓另给「T+1 开盘卖」(它的实际卖点); 大盘=全市场等权指数同期均值(把 beta 剥掉才看得出选股有没有用)。样本仅 41 天、'+(sc.all?sc.all.n:0)+' 条, T+20 还没走完, 先当趋势看不当定论。</div></div>';
+    b.innerHTML+=t;
+  }
+}
 
 function renderDD(){
   const b=$('ddBody');if(!b)return;
@@ -2268,6 +2351,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.2','12-19','新增🩺体检页(两半): 上=我的持仓体检, 每只未平仓一行看完成本/现价/盈亏/止损线/距止损%/今日建议/近3条事件, 按距止损由近到远排(越红越危险), 点一行开标的卡; 下=建议准确率看板, 把 41 天里指星/燎原/破晓给的每一条推荐回算 T+1/T+5/T+20 胜率与均值, 并配同期全市场等权基线(剥掉 beta 才看得出选股有没有用), 破晓另给 T+1 开盘卖'],
     ['v2.1.1','12-19','标的卡再加三样: ①止损虚线(今日建议的止损价直接画在走势图上, 标图例) ②沪深300 基准线(灰虚线, 按首日归一到同一价位, 一眼看出是跑赢大盘还是跟大盘) ③同板块其他票一键跳。搜索框空着时先列最近看过的 6 只。工程侧: 部署改成增量推送(本地 sha1 比对, 只推变了的文件), 以前每晚 470 文件/8 分钟, 现在 1.7 秒'],
     ['v2.1.0','12-19','标的卡二次升级(对其他用户也开放, 按各自持仓): ①走势图叠上成本线(金虚线)+我的买/卖点(红/青点, 按 buy_time/sell_time 落位)+信号点 ②事件时间线每条带 T+1/T+5/T+20 收益(信号到底准不准) ③我的持仓行加买入日期。顶栏🔎 扩到全市场 5687 只 + 拼音首字母/全拼/中文模糊(gegf、GEGF、国股 都能中); 没收录事件卡的票点开有全市场 60 日走势兜底。主账号专属事件(今日建议/指星持仓/指星卖出)对其他用户隐藏, 除非那只票在他自己持仓里'],
     ['v2.0.0','12-19','形态改版·标的卡(第二层): 任何地方点代码 → 全屏标的卡一屏看完 ①我的持仓(自选/自动/模拟, 成本·股数·浮盈) ②近60日走势(全市场日K, 补更到12-17) ③尽调要点(评级/板块/概念/风险旗) ④事件时间线(41天里哪天进候选→点火→买点→离场信号→之后表现)。顶栏🔎 搜索结果也直接开卡; 地址 #s/002768 可收藏可分享。数据: 202 张卡 / 283KB 按需 fetch。今日页与其他页零改动(v1 快照留档)'],
