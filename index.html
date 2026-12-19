@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>语之策略 · A股每日战法推荐与复盘</title>
+<script>/* 主题尽早生效(防闪) · 2026-12-19 */
+(function(){try{var s=localStorage.getItem('siteTheme');var dark=(s==='dark')||((!s||s==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}})();</script>
 <!-- ================================================
      yunyu-stock · 语之策略 v1.0.26 (2026-11-10)
      数据: 量化体系每日产物(场景/SDM/四战法推荐池/自选跟踪)
@@ -2017,6 +2019,7 @@ function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
     ['v1.0.37','12-19','战法说明纠正: L2 日内做T / ETF 不是独立战法 → 主区只放四战法(指星/燎原/破晓/打新), 另起「叠加层/方向参考(不是独立战法)」区放 L2 做T(叠加层, 服务燎原+指星底仓)与 ETF 主题方向(方向参考); 页头写明四战法口径'],
+    ['v1.0.37','12-19','主题修复: 选过「跟随系统」后系统换深浅色不再跟着变(旧代码只认 localStorage 为空, 存了 system 就当锁定); 改 system 也算跟随 + 监听 addListener 兜底 + 前后台切换/pageshow 补一次 + <head> 内先定主题防闪'],
     ['v1.0.36','12-19','新增「📖 战法说明」页(更多里): 六战法卡片(指星/燎原/破晓/L2日内做T/打新/ETF)= 定位+怎么买+仓位+怎么卖+现行口径(现读 algorithm_registry.json 每条 current)+备注; 另有通用闸 5 条(场景/波动仓位/宏观收敛/离场铁律/口径铁律)与版本链。生成 scripts/build_warfare_guide.py, 叙述文本 data/warfare_guide_text.json'],
     ['v1.0.35','12-19','市场研判: 撤掉「汇丰视角」整块(资产方向表/FOMC路径/主题原文不再上站, market_view.json 也不再带 hsbc 字段), 改为一句本人转述的外部锚; 观点区补「观点写于 X 天前 / 已降级自动兜底」提示'],
     ['v1.0.34','12-19','新增「🌏 市场研判」页(学汇丰《每月专讯》骨架): 一句话结论+立场徽章 → 三情景概率条 → 环境温度计 → 波动与仓位(基准仓位) → 板块方向评级(看多/中性/看空+理由) → 本周观察点(带判据) → 风险清单 → 汇丰视角外部锚(中国/港股/美股/黄金/美债/原油 + FOMC路径) → 上期判断复盘。数据 scripts/build_market_view.py 每日挂 23:30 站点刷新链, 观点文字取 data/market_view_notes.json(我手写, 超10天降级自动兜底)'],
@@ -2173,39 +2176,55 @@ document.addEventListener('DOMContentLoaded',init);
 </script>
 
 <script>
-/* 自适应主题: 跟随系统 / 浅色 / 深色 (2026-11-11 Frank) */
+/* 自适应主题 v2: 跟随系统 / 浅色 / 深色
+   (2026-11-11 Frank 立; 2026-12-19 修: 选了「跟随系统」后仍不跟系统自动走) */
 (function(){
   var key='siteTheme';
-  function cur(){return document.documentElement.dataset.theme||''}
+  function saved(){try{return localStorage.getItem(key)||''}catch(e){return ''}}
+  function mq(){try{return window.matchMedia('(prefers-color-scheme: dark)')}catch(e){return null}}
+  function sysDark(){var m=mq();return m?!!m.matches:false}
+  function resolve(){var s=saved();if(!s||s==='system')return sysDark()?'dark':'light';return s}
   function apply(t){document.documentElement.dataset.theme=t;
     var m=document.querySelector('meta[name=theme-color]');
-    if(m)m.content=(t==='light')?'#f3f5fb':(t==='dark'?'#0d1020':'#0d1020');
+    if(m)m.content=(t==='light')?'#f3f5fb':'#0d1020';
   }
-  function saved(){try{return localStorage.getItem(key)||''}catch(e){return ''}}
-  function sysDark(){try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}}
-  function resolve(){var s=saved();if(!s)return sysDark()?'dark':'light';return s}
-  apply(resolve());
-  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(!saved())apply(sysDark()?'dark':'light');});}catch(e){}
-  var order=['system','light','dark'];
-  var btn=document.getElementById('themeBtn'); var created=false;
-  if(!btn){btn=document.createElement('button');created=true;btn.id='themeBtn';btn.style.cssText='position:fixed;z-index:99;right:12px;top:60px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:16px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)';}
-  btn.title='主题: 跟随系统'; btn.textContent='🌓';
   function visOf(m){return m==='system'?(sysDark()?'dark':'light'):m}
-  function setMode(m){try{localStorage.setItem(key,m)}catch(e){}
-    apply(visOf(m));
+  var btn=null;
+  function paint(m){
+    if(!btn)return;
     btn.textContent=(m==='system')?'🌓':(m==='light'?'☀️':'🌙');
     btn.title='主题: '+({system:'跟随系统',light:'浅色',dark:'深色'})[m];
+    btn.setAttribute('aria-label',btn.title);
   }
+  function setMode(m){try{localStorage.setItem(key,m)}catch(e){}
+    apply(visOf(m)); paint(m);
+  }
+  /* 关键修复: 保存值=saved()==='system' 也算"跟随系统", 系统切换要跟着变 */
+  function followSystem(){
+    var s=saved();
+    if(!s||s==='system'){apply(sysDark()?'dark':'light');}
+  }
+  apply(resolve());
+  var m=mq();
+  if(m){ if(m.addEventListener)m.addEventListener('change',followSystem);
+         else if(m.addListener)m.addListener(followSystem); }
+  /* 部分手机 WebView 在前后台切换后才刷新配色, 回前台补一次 */
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)followSystem();});
+  window.addEventListener('pageshow',followSystem);
+
+  var order=['system','light','dark'];
+  btn=document.getElementById('themeBtn'); var created=false;
+  if(!btn){btn=document.createElement('button');created=true;btn.id='themeBtn';btn.style.cssText='position:fixed;z-index:99;right:12px;top:60px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:16px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)';}
+  paint(saved()||'system');
   btn.onclick=function(){
-    var modes=['system','light','dark'];
-    var start=modes.indexOf(saved()||'system'); if(start<0)start=0;
+    var curM=saved()||'system';
+    var start=order.indexOf(curM); if(start<0)start=0;
     var prevVis=document.documentElement.dataset.theme;
-    for(var k=1;k<=modes.length;k++){var m=modes[(start+k)%modes.length];if(visOf(m)!==prevVis){setMode(m);return;}}
-    setMode(modes[(start+1)%modes.length]);
+    for(var k=1;k<=order.length;k++){var nm=order[(start+k)%order.length];if(visOf(nm)!==prevVis){setMode(nm);return;}}
+    setMode(order[(start+1)%order.length]);
   };
-  document.addEventListener('DOMContentLoaded',function(){if(created)document.body.appendChild(btn);
-    var s=saved();btn.textContent=(s==='light')?'☀️':(s==='dark'?'🌙':'🌓');});
-  window.__themeCurrent=cur;
+  document.addEventListener('DOMContentLoaded',function(){if(created)document.body.appendChild(btn);paint(saved()||'system');});
+  window.__themeCurrent=function(){return document.documentElement.dataset.theme||''};
 })();
 </script>
 
