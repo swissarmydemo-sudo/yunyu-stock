@@ -170,6 +170,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ddcmpbtn{position:absolute;top:8px;right:8px;font-size:14px;opacity:.3;cursor:pointer;padding:2px 5px;line-height:1;z-index:2}
 .ddcmpbtn:hover{opacity:1}
 .ddcmpbtn.on{opacity:1;color:#ffc76e}
+
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{animation:cardIn .34s ease-out both}
+.sitem{animation:cardIn .3s ease-out both}
+#scrollbar{position:fixed;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));z-index:200;transition:width .1s linear;pointer-events:none;box-shadow:0 0 8px oklch(.80 .13 72/.55)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -186,6 +192,7 @@ html{color-scheme:light dark}
 </style>
 </head>
 <body>
+<div id="scrollbar"></div>
 <div class="wrap">
   <div class="topbar">
     <h1>语之策略<small>A股每日 · 场景预测 / SDM三级板块 / 四战法推荐 / 操作建议 / 快速复盘</small></h1>
@@ -1719,5 +1726,9 @@ document.addEventListener('DOMContentLoaded',init);
 })();
 </script>
 
+
+<script>
+(function(){var b=document.getElementById("scrollbar");if(!b)return;function u(){var h=document.documentElement.scrollHeight-window.innerHeight;b.style.width=(h>0?Math.min(100,window.scrollY/h*100):0)+"%";}window.addEventListener("scroll",u,{passive:true});window.addEventListener("resize",u);u();})();
+</script>
 </body>
 </html>
