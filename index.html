@@ -191,6 +191,16 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hero-card .scene-bar{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hero-card .scene-tag{font-size:18px;padding:9px 17px;border-radius:14px;letter-spacing:.02em}
 .hero-card .chip{background:var(--s7)}
+
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px}
+.pm-row{background:var(--s6);border:1px solid var(--line);border-radius:11px;padding:9px 11px;min-width:0}
+.pm-row.pm-wide{grid-column:1/-1}
+.pm-k{font-size:11px;color:var(--dim);letter-spacing:.08em;margin-bottom:4px}
+.pm-v{font-size:12.5px;line-height:1.55;word-break:break-word}
+
+.tier-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--s6)}
+.tier-nav button{background:transparent;border:1px solid transparent;color:var(--dim);font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;transition:color .16s,border-color .16s}
+.tier-nav button:hover{color:var(--gold);border-color:oklch(.80 .13 72/.40)}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -757,7 +767,7 @@ function renderStrategies(d, body){
   body.appendChild(el('div','tier','1 指星 · '+(zsim?'模拟盘(指星磨合)':'主仓中长期')+(d._meta&&d._meta.zhixing?(' · 🕐 '+fmtTS(d._meta.zhixing)):''),0));
   body.appendChild(el('div','study-note',stratDesc('指星'),0));
   const c1=el('div','card');
-  if(!z.buy&&!z.summary){c1.appendChild(el('div','study-note','当日指星推荐未生成。',0))}
+  if(!(z.buy||[]).length){c1.appendChild(el('div','study-note',z.summary?('今日无新买入信号 · '+z.summary):'当日指星推荐未生成。',0))}
   if(z.buy&&z.buy.length){c1.appendChild(el('div','tier',(zsim?'🟢 模拟盘·推荐买入':'🟢 推荐买入'),0));z.buy.forEach(it=>{const h='<div class="top"><span class="nm">'+(NM(it.name,it.code))+'</span>'+bp(it.code)+'<span class="tag ok">'+(it.is_sim?'模拟盘买入':'买入')+'</span><span class="pill" style="color:var(--gold);font-weight:700" title="战法归属·来自指星引擎">指星</span>'+minibtn(it.code,it.name,0,'指星')+'</div><div class="why">'+(it.verdict||it.trigger||'')+'</div>';c1.appendChild(el('div','sitem',h))})}
   body.appendChild(c1);
   /* -- 燎原(长期低频) -- */
@@ -831,6 +841,20 @@ function renderStrategies(d, body){
   });
   if(!(d.ops||[]).length)opt.appendChild(el('div','study-note','当日无今日目标(或未生成)。',0));
   body.appendChild(opt);
+  /* 2026-12-19: 推荐池章节多且长 → 顶部加锚点条, 点一下跳到对应战法 */
+  const _tiers=[...body.querySelectorAll('.tier')].filter(t=>/^\s*\d+\s/.test(t.textContent||''));
+  if(_tiers.length>2){
+    const nav=el('div','tier-nav');
+    _tiers.forEach(t=>{
+      const lab=(t.textContent||'').replace(/^[\d\s]+/,'').split('·')[0].trim();
+      if(!lab)return;
+      const b=el('button','',lab);
+      b.onclick=()=>t.scrollIntoView({behavior:'smooth',block:'center'});
+      nav.appendChild(b);
+    });
+    const hd=body.querySelector('h3');
+    if(hd&&hd.nextSibling)body.insertBefore(nav,hd.nextSibling);else body.insertBefore(nav,body.firstChild);
+  }
 }
 /* ===== 复盘 ===== */
 function curOf(d,h){const q=(d.ret||{})[String(h.code).slice(-6)];return (q&&q.price)?+q.price:(+h.price||+h.last||0)}
@@ -925,7 +949,8 @@ function renderPanmian(body,d){
   const st=m.structure||{},mac=m.macd||{},pt=m.path||{},pr=m.participation||{},at=m.attribution||{};
   const box=el('div','card');
   box.appendChild(el('div','',`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:14px">🔭 盘面解读</b><span class="pill" style="font-size:10px;color:var(--dim)">六层方法论</span></div>`,0));
-  const row=(k,v,cls)=>box.appendChild(el('div','',`<div style="display:flex;gap:8px;font-size:12px;margin:4px 0;line-height:1.5"><span style="color:var(--dim);min-width:44px;flex:0 0 44px">${k}</span><span class="${cls||''}">${v}</span></div>`,0));
+  const grid=el('div','pm-grid');
+  const row=(k,v,cls,wide)=>grid.appendChild(el('div','pm-row'+(wide?' pm-wide':''),`<div class="pm-k">${k}</div><div class="pm-v ${cls||''}">${v}</div>`,0));
   if(st.nature)row('结构',`<b>${st.nature}</b>${st.pos?(' · '+st.pos):''}${st.week?('<span style="color:var(--dim)">（周线 '+st.week.state+'）</span>'):''}`);
   const mc=[];
   if(st.day)mc.push('日线 '+st.day.cross+' '+st.day.color+'柱连'+st.day.run+'日'+(st.day.turn?(' <b class="bad">★'+st.day.turn+'</b>'):''));
@@ -935,7 +960,8 @@ function renderPanmian(body,d){
   if(pr.width_pct!=null)row('参与',`宽度 <b>${pr.width_pct}%</b> · 量能 ${pr.volume_change_pct>0?'+':''}${pr.volume_change_pct}% · 情绪 ${pr.sentiment??'-'}`);
   if(at.weight!=null)row('归因',`权重 ${at.weight>0?'+':''}${at.weight}% · 成长 ${at.growth>0?'+':''}${at.growth}% · 券商 ${at.broker>0?'+':''}${at.broker}%`);
   if(at.tags&&at.tags.length)row('判断',at.tags.map(t=>String(t).replace(/\*\*/g,'')).join('；'));
-  if(m.watch&&m.watch.length)row('明日',m.watch.map(w=>'· '+w).join('<br>'));
+  if(m.watch&&m.watch.length)row('明日',m.watch.map(w=>'· '+w).join('<br>'),'',true);
+  box.appendChild(grid);
   body.appendChild(box);
 }
 function renderReview(d, body){
