@@ -332,7 +332,7 @@ html{color-scheme:light dark}
 .navcol{display:contents}
 /* 电脑版适配 (2026-12-19 Frank「需要手机版和电脑版的自适应」): ≥1180px 左侧竖向导航 + 右侧宽主区 */
 @media (min-width:1180px){
-  .wrap{max-width:1440px;padding:22px 30px 120px;display:grid;grid-template-columns:206px minmax(0,1fr);column-gap:26px;align-items:start}
+  .wrap{max-width:1330px;padding:22px 30px 120px;display:grid;grid-template-columns:206px minmax(0,1fr);column-gap:26px;align-items:start}
   .topbar{grid-column:1/-1;margin-bottom:16px}
   .navcol{display:flex;flex-direction:column;gap:10px;grid-column:1;grid-row:2;position:sticky;top:14px}
   .nav-tab{position:static;flex-direction:column;overflow:visible;margin-bottom:0;padding:6px}
@@ -341,6 +341,53 @@ html{color-scheme:light dark}
   .nav-more .nm-lbl{padding:2px 8px 6px}
   .nav-more button{text-align:left;border-radius:10px;font-size:12.5px;padding:7px 10px}
   .wrap>div[id^="tab-"]{grid-column:2;grid-row:2;min-width:0}
+}
+</style>
+<style id="design-v2">
+/* 视觉升级 v2 (2026-12-19 · 报头 + 表面层级 + 数字层级)
+   原则: 少一点边框、多一点层次; 数字放大、标签缩小; 报头做成投研日报刊头 */
+:root{--r-sm:10px;--r-md:14px;--r-lg:18px;
+  --e1:0 1px 2px oklch(.1 0 0/.35),0 6px 18px oklch(.08 0 0/.22);
+  --e2:0 2px 4px oklch(.1 0 0/.4),0 16px 40px oklch(.08 0 0/.34)}
+body{font-feature-settings:"tnum" 1;letter-spacing:.01em}
+/* ── 报头 ── */
+.topbar{position:relative;padding-bottom:14px;margin-bottom:18px}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold) 0,var(--gold) 64px,oklch(.80 .13 72/.30) 64px,oklch(.80 .13 72/.30) 78px,var(--line) 78px,var(--line) 100%)}
+h1{font-size:25px;letter-spacing:-.2px}
+h1 small{margin-top:6px;letter-spacing:.3px}
+/* ── 表面层级: 大卡更亮更柔, 内层条目去边框 ── */
+.card{border-radius:var(--r-lg);box-shadow:var(--e1)}
+.card:hover{box-shadow:var(--e2)}
+.sitem{border-color:transparent;background:var(--s7)}
+.sitem:hover{border-color:var(--line);background:var(--s8)}
+/* ── 章节节奏 ── */
+.tier{margin:26px 0 9px;letter-spacing:1.6px;font-size:11px}
+h3{margin:14px 0 12px;padding-left:12px;border-left-width:2px;font-size:15.5px}
+/* ── 数字 ── */
+.kpi{min-width:92px;padding:9px 12px;border-radius:var(--r-md);background:linear-gradient(180deg,var(--s7),var(--bg))}
+.k-l{font-size:10.5px;letter-spacing:.4px}
+.k-v{font-size:17px;letter-spacing:0}
+.k-s{font-size:10px}
+/* ── 表格 ── */
+th{border-bottom:1px solid var(--line2);letter-spacing:.6px}
+tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
+/* ── 按钮 ── */
+.btn{border-radius:var(--r-sm)}
+/* ── 手机端报头收窄: 标题与按钮同一行, 副标题单行省略 ── */
+@media (max-width:520px){
+  .topbar{gap:8px;flex-wrap:nowrap;align-items:flex-start}
+  .topbar h1{flex:1 1 auto;min-width:0;font-size:22px}
+  h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .topbar .row{flex:none}
+  .btn.acct-btn{max-width:92px}
+  .kpi-row{scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+  .kpi{scroll-snap-align:start}
+  /* 更多: 手机端改单行横滑, 不再折两行 */
+  .nav-more{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav-more::-webkit-scrollbar{display:none}
+  .nav-more .nm-lbl{flex:none}
+  .nav-more button{flex:none;white-space:nowrap}
 }
 </style>
 </head>
