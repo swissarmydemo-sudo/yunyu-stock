@@ -1214,7 +1214,7 @@ function paintMarket(b){
   const stc=/进攻|积极/.test(d.stance||'')?'ok':/防守|谨慎/.test(d.stance||'')?'bad':'warn';
   // 结论卡
   const c0=el('div','card');
-  c0.appendChild(el('div','','<div class="mv-top"><span class="mv-stance '+stc+'">'+(d.stance||'中性')+'</span><span class="mv-date">数据日 '+d.data_date+' · '+d.week+'</span></div><div class="mv-head">'+(d.headline||'')+'</div>',0));
+  c0.appendChild(el('div','','<div class="mv-top"><span class="mv-stance '+stc+'">'+(d.stance||'中性')+'</span><span class="mv-date">数据日 '+d.data_date+' · '+d.week+'</span>'+(d.notes_auto?'<span class="mv-date" style="color:var(--gold)">观点为自动兜底(手写观点已过期)</span>':(d.notes_stale_days!=null?('<span class="mv-date">观点写于 '+d.notes_as_of+'（'+d.notes_stale_days+'天前）</span>'):''))+'</div><div class="mv-head">'+(d.headline||'')+'</div>',0));
   (d.thesis||[]).forEach(t=>c0.appendChild(el('div','why mv-th',t)));
   b.appendChild(c0);
   // 情景概率
