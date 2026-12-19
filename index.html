@@ -176,6 +176,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sitem{animation:cardIn .3s ease-out both}
 #scrollbar{position:fixed;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));z-index:200;transition:width .1s linear;pointer-events:none;box-shadow:0 0 8px oklch(.80 .13 72/.55)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+.nav-more{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-8px 0 18px;padding:0 2px}
+.nav-more .nm-lbl{font-size:11px;color:var(--dim);opacity:.75;letter-spacing:.08em;margin-right:2px}
+.nav-more button{background:transparent;border:1px solid transparent;color:var(--dim);font-size:12px;padding:4px 9px;border-radius:999px;cursor:pointer;transition:color .16s,border-color .16s,background .16s}
+.nav-more button:hover{color:var(--txt);border-color:var(--line)}
+.nav-more button.on{color:var(--gold);border-color:oklch(.80 .13 72/.42);background:oklch(.80 .13 72/.10)}
+#toTop{position:fixed;right:14px;bottom:18px;width:40px;height:40px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--dim);cursor:pointer;z-index:120;box-shadow:0 6px 18px oklch(.1 0 0/.22);font-size:16px;transition:color .16s,transform .16s}
+#toTop:hover{color:var(--gold);transform:translateY(-2px)}
+#toTop.show{display:flex}
+
+.hero-card{position:relative;overflow:hidden}
+.hero-card::before{content:"";position:absolute;top:-90px;right:-60px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,oklch(.80 .13 72/.18),transparent 68%);pointer-events:none}
+.hero-card .scene-bar{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hero-card .scene-tag{font-size:18px;padding:9px 17px;border-radius:14px;letter-spacing:.02em}
+.hero-card .chip{background:var(--s7)}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -193,6 +208,7 @@ html{color-scheme:light dark}
 </head>
 <body>
 <div id="scrollbar"></div>
+<button id="toTop" title="回到顶部">↑</button>
 <div class="wrap">
   <div class="topbar">
     <h1>语之策略<small>A股每日 · 场景预测 / SDM三级板块 / 四战法推荐 / 操作建议 / 快速复盘</small></h1>
@@ -200,18 +216,21 @@ html{color-scheme:light dark}
   </div>
   <nav class="nav-tab" id="navTabs">
     <button data-tab="today">📅 今日</button>
-    <button data-tab="sdm">🧭 板块SDM</button>
     <button data-tab="strategy">🎯 推荐池</button>
-    <button data-tab="watch">🎒 自选</button>
-    <button data-tab="history">📜 历史</button>
+    <button data-tab="sdm">🧭 板块SDM</button>
     <button data-tab="review">⚡ 复盘</button>
     <button data-tab="dd">🔍 尽调</button>
+    <button data-tab="watch">🎒 自选</button>
+  </nav>
+  <nav class="nav-more" id="navMore">
+    <span class="nm-lbl">更多</span>
+    <button data-tab="history">📜 历史</button>
     <button data-tab="scene">🎬 场景</button>
     <button data-tab="vol">🌡️ 风险状态</button>
     <button data-tab="policy">📋 政策</button>
     <button data-tab="research">📚 研究</button>
     <button data-tab="feedback">💬 建议</button>
-    <button data-tab="about">i️ 关于</button>
+    <button data-tab="about">ⓘ 关于</button>
   </nav>
 
   <div id="tab-today" class="hidden"><div id="envBody"></div></div>
@@ -554,7 +573,7 @@ function renderSdmTree(container){
   const TCAT=[['上行','ok','#e04f5f'],['对峙','wait','#d4a017'],['下行','bad','#2f9e44'],['其他','','#8a94a6']];
   const kidsOf=p=>SDM.filter(n=>n.p===p).sort((a,b)=>(TORD[a.t]!=null?TORD[a.t]:3)-(TORD[b.t]!=null?TORD[b.t]:3));
   const l1=SDM.filter(n=>n.l==='一级').sort((a,b)=>(TORD[a.t]!=null?TORD[a.t]:3)-(TORD[b.t]!=null?TORD[b.t]:3));
-  container.appendChild(el('div','study-note','板块 SDM · 一整套 <b>一级→二级→三级</b> 连贯展示 · 三层默认全量平铺 · 按趋势 <b>上行→对峙→下行→其他</b> 分组 · 点块标题或「全部」可收起。',0));
+  container.appendChild(el('div','study-note','板块 SDM · <b>一级→二级→三级</b> 全量平铺 · 按 <b>上行→对峙→下行→其他</b> 分组 · 点块标题可收起 · 上方可筛选',0));
   const ctrl=el('div','');ctrl.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;align-items:center';
   [0,1,2,3].forEach(g=>{const[lab,tk,col]=TCAT[g];const n=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g).length;const bb=el('button','btn ghost',`<span style="color:${col}">●</span> ${lab} <span style="opacity:.6">${n}</span>`);bb.style.cssText='font-size:12px;padding:5px 10px';bb.onclick=()=>{bb._o=!bb._o;const bx=container.querySelector('[data-g=\"'+g+'\"]');if(bx)bx.style.display=bb._o?'none':'block';bb.style.opacity=bb._o?.5:1};ctrl.appendChild(bb)});
   const allBtn=el('button','btn ghost','全部 收起▾');allBtn._o=true;allBtn.style.cssText='font-size:12px;padding:5px 10px;margin-left:auto';allBtn.onclick=()=>{allBtn._o=!allBtn._o;allBtn.textContent=allBtn._o?'全部 收起▾':'全部 展开▸';container.querySelectorAll('[data-g]').forEach(bx=>bx.style.display=allBtn._o?'block':'none')};ctrl.appendChild(allBtn);container.appendChild(ctrl);
@@ -562,7 +581,7 @@ function renderSdmTree(container){
   [0,1,2,3].forEach(g=>{
     const grp=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g);if(!grp.length)return;
     const[lab,tk,col]=TCAT[g];
-    const head=el('div','',`<span style="color:${col}">●</span> ${lab} · ${grp.length} 板块`);head._o=true;head.style.cssText='font-weight:700;font-size:13px;color:'+col+';margin:14px 0 4px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer';head.onclick=()=>{head._o=!head._o;const bx=wrap.querySelector('[data-g=\"'+g+'\"]');if(bx)bx.style.display=head._o?'block':'none';head.style.opacity=head._o?1:.5};
+    const head=el('div','ghead',`<span style="color:${col}">●</span> ${lab} · ${grp.length} 板块`);head._o=true;head.style.cssText='font-weight:700;font-size:13px;color:'+col+';margin:14px 0 4px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer';head.onclick=()=>{head._o=!head._o;const bx=wrap.querySelector('[data-g=\"'+g+'\"]');if(bx)bx.style.display=head._o?'block':'none';head.style.opacity=head._o?1:.5};
     wrap.appendChild(head);
     const box=el('div','');box.setAttribute('data-g',g);box.style.display='block';
     grp.forEach(n1=>{
@@ -582,6 +601,36 @@ function renderSdmTree(container){
     wrap.appendChild(box);
   });
   container.appendChild(wrap);
+  /* 2026-12-19: 796 节点平铺太长 → 加即时筛选(按板块/驱动文字, 只过滤不折叠) */
+  const fw=el('div','');fw.style.cssText='display:flex;gap:8px;align-items:center;margin:0 0 8px';
+  const fi=document.createElement('input');
+  fi.id='sdmFilter';fi.placeholder='筛选板块 / 驱动关键词, 如 传媒、AI、半导体';
+  fi.style.cssText='flex:1;padding:9px 13px;border-radius:11px;border:1px solid var(--line);background:var(--s3);color:var(--txt);font-size:13px';
+  const fc=el('span','','');fc.style.cssText='font-size:12px;color:var(--dim);white-space:nowrap';
+  fw.appendChild(fi);fw.appendChild(fc);
+  container.insertBefore(fw,wrap);
+  fi.oninput=()=>{
+    const q=fi.value.trim().toLowerCase();
+    let vis=0,tot=0;
+    const boxes=[...wrap.querySelectorAll('[data-g]')];
+    boxes.forEach(box=>{
+      let n=0;
+      const ch=[...box.children];
+      for(let i=0;i<ch.length;i++){
+        const it=ch[i];
+        if(!it.classList.contains('sitem'))continue;
+        const dt=(ch[i+1]&&!ch[i+1].classList.contains('sitem'))?ch[i+1]:null;
+        const hit=!q||((it.textContent||'')+(dt?dt.textContent:'')).toLowerCase().includes(q);
+        it.style.display=hit?'':'none';
+        if(dt)dt.style.display=hit?'':'none';
+        tot++;if(hit){n++;vis++}
+      }
+      box.style.display=n?'':'none';
+      const hd=box.previousElementSibling;
+      if(hd&&hd.classList.contains('ghead'))hd.style.display=n?'':'none';
+    });
+    fc.textContent=q?`命中 ${vis} / ${tot} 个一级板块`:'';
+  };
 }
 
 /* ===== 环境(场景/SDM/共振/操作建议) ===== */
@@ -594,7 +643,7 @@ function renderEnv(d, body){
   const inMy=code=>{if(myo===null)return true;return myo.has(String(code).slice(-6))};
   /* 场景 + 共振 */
   body.appendChild(sectH3('🧭 今日环境 · '+today, d, 'env'));
-  const sce=el('div','card');
+  const sce=el('div','card hero-card');
   let sceneHtml=`<div class="scene-bar"><span class="scene-tag">${d.scene&&d.scene.name||'待定'}</span>`;
   if(d._meta&&d._meta.scene)sceneHtml+=`<span class="chip">🕐 ${fmtTS(d._meta.scene)} 固化</span>`;
   if(d.scene&&d.scene.confidence)sceneHtml+=`<span class="chip">置信度 <b>${d.scene.confidence}</b>%</span>`;
@@ -915,7 +964,7 @@ let RVI=DATE_LIST.length-1;
 /* ===== Tab ===== */
 function showTab(t){
   CUR=t;
-  document.querySelectorAll('#navTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('#navTabs button,#navMore button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   ['today','strategy','watch','sdm','history','review','dd','scene','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
   if(t==='strategy')renderToday();
@@ -1674,7 +1723,7 @@ function bindAuth(){
   $('authRegister').onclick=async()=>{const e=$('authEmail').value.trim(),p=$('authPass').value;$('authMsg').textContent='';if(!e||!p){$('authMsg').textContent='请填写邮箱和密码';return}if(p.length<6){$('authMsg').textContent='密码至少6位';return}const{data,error}=await DB.auth.signUp({email:e,password:p});if(error){$('authMsg').textContent=error.message;return}if(data.session){closeAuth();applySession(data.session)}else{$('authMsg').textContent='注册成功,请到邮箱确认后登录'}};
 }
 function bindNav(){
-  document.querySelectorAll('#navTabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+  document.querySelectorAll('#navTabs button,#navMore button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
   $('histPrev').onclick=()=>{if(HISTI>0){HISTI--;fillHistSel();renderHist()}};
   $('histNext').onclick=()=>{if(HISTI<DATE_LIST.length-1){HISTI++;fillHistSel();renderHist()}};
   $('histDate').onchange=()=>{HISTI=+$('histDate').value;renderHist()};
@@ -1728,7 +1777,7 @@ document.addEventListener('DOMContentLoaded',init);
 
 
 <script>
-(function(){var b=document.getElementById("scrollbar");if(!b)return;function u(){var h=document.documentElement.scrollHeight-window.innerHeight;b.style.width=(h>0?Math.min(100,window.scrollY/h*100):0)+"%";}window.addEventListener("scroll",u,{passive:true});window.addEventListener("resize",u);u();})();
+(function(){var b=document.getElementById("scrollbar");if(!b)return;function u(){var h=document.documentElement.scrollHeight-window.innerHeight;b.style.width=(h>0?Math.min(100,window.scrollY/h*100):0)+"%";}var tp=document.getElementById('toTop');if(tp){tp.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};}window.addEventListener("scroll",u,{passive:true});window.addEventListener('scroll',function(){var b=document.getElementById('toTop');if(b)b.classList.toggle('show',window.scrollY>420)},{passive:true});window.addEventListener("resize",u);u();})();
 </script>
 </body>
 </html>
