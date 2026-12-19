@@ -275,6 +275,27 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes foldIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .fold-out{opacity:0;transform:translateY(-6px);transition:opacity .17s ease,transform .17s ease}
 @media (prefers-reduced-motion: reduce){.fold-anim{animation:none}.fold-out{transition:none}}
+
+/* 市场研判页 (2026-12-19) */
+.mv-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mv-stance{font-size:15px;font-weight:800;padding:5px 13px;border-radius:11px;border:1px solid var(--line)}
+.mv-stance.ok{color:var(--ok);border-color:var(--ok)}
+.mv-stance.bad{color:var(--bad);border-color:var(--bad)}
+.mv-stance.warn{color:var(--gold);border-color:var(--gold)}
+.mv-date{font-size:12px;color:var(--dim)}
+.mv-head{font-size:17px;font-weight:800;line-height:1.5;margin:2px 0 10px}
+.mv-th{line-height:1.75;margin-top:6px}
+.mv-scn{margin-bottom:12px}
+.mv-sh{display:flex;align-items:center;gap:8px;font-size:13px}
+.mv-st{font-size:11.5px;padding:2px 8px;border-radius:8px;border:1px solid var(--line)}
+.mv-st.ok{color:var(--ok)}.mv-st.bad{color:var(--bad)}.mv-st.wait{color:var(--gold)}
+.mv-p{margin-left:auto;font-weight:800;font-size:14px}
+.mv-bar{height:7px;border-radius:5px;background:var(--s3);margin:6px 0 4px;overflow:hidden}
+.mv-bar i{display:block;height:100%;border-radius:5px}
+.mv-bar i.ok{background:var(--ok)}.mv-bar i.bad{background:var(--bad)}.mv-bar i.wait{background:var(--gold)}
+.mv-gh{font-size:12px;font-weight:800;margin:10px 0 4px;letter-spacing:.3px}
+.mv-gh.ok{color:var(--ok)}.mv-gh.bad{color:var(--bad)}.mv-gh.wait{color:var(--gold)}
+.mv-rk{margin:5px 0;line-height:1.7}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -300,6 +321,7 @@ html{color-scheme:light dark}
   </div>
   <nav class="nav-tab" id="navTabs">
     <button data-tab="today">📅 今日</button>
+    <button data-tab="market">🌏 市场研判</button>
     <button data-tab="strategy">🎯 推荐池</button>
     <button data-tab="sdm">🧭 板块SDM</button>
     <button data-tab="review">⚡ 复盘</button>
@@ -318,6 +340,7 @@ html{color-scheme:light dark}
   </nav>
 
   <div id="tab-today" class="hidden"><div id="envBody"></div></div>
+  <div id="tab-market" class="hidden"><div id="marketBody"></div></div>
   <div id="tab-strategy" class="hidden"><div id="strategyBody"></div></div>
   <div id="tab-watch" class="hidden"><div id="watchBody"></div></div>
   <div id="tab-sdm" class="hidden"><div id="sdmBody"></div></div>
@@ -1175,11 +1198,110 @@ function renderToday(){renderEnv(DAYS[DATE_LIST[TODAYI]],$('envBody'));renderStr
 function fillReviewSel(){const s=$('rvDate');if(!s)return;s.innerHTML='';DATE_LIST.forEach((d,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=d;s.appendChild(o)});s.value=String(RVI)}
 let RVI=DATE_LIST.length-1;
 /* ===== Tab ===== */
+/* ===== 市场研判 (2026-12-19 新页: 学汇丰《每月专讯》骨架 = 结论→情景→指标→方向评级→观察→风险→外部锚) ===== */
+let MV=null,MVQ=false;
+function mvDirCls(d){d=String(d||'');return d.indexOf('看多')>=0||d.indexOf('偏高')>=0?'ok':d.indexOf('看空')>=0||d.indexOf('偏低')>=0?'bad':'wait'}
+function renderMarket(){
+  const b=$('marketBody');if(!b)return;
+  if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'🌏',title:'登录后查看市场研判',sub:'每周观点 · 情景概率 · 板块方向评级',points:['一句话结论 + 三情景概率','宽度/量能/波动/仓位 温度计','板块方向评级与本周观察点','汇丰视角对照(外部锚)']}));return}
+  if(MV){paintMarket(b);return}
+  if(MVQ)return;MVQ=true;
+  b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">🌏 加载市场研判…</div>';
+  fetch('market_view.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{MV=d;MVQ=false;paintMarket(b)}).catch(e=>{MVQ=false;b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});
+}
+function paintMarket(b){
+  const d=MV;b.innerHTML='';
+  const stc=/进攻|积极/.test(d.stance||'')?'ok':/防守|谨慎/.test(d.stance||'')?'bad':'warn';
+  // 结论卡
+  const c0=el('div','card');
+  c0.appendChild(el('div','','<div class="mv-top"><span class="mv-stance '+stc+'">'+(d.stance||'中性')+'</span><span class="mv-date">数据日 '+d.data_date+' · '+d.week+'</span></div><div class="mv-head">'+(d.headline||'')+'</div>',0));
+  (d.thesis||[]).forEach(t=>c0.appendChild(el('div','why mv-th',t)));
+  b.appendChild(c0);
+  // 情景概率
+  if((d.scenarios||[]).length){
+    b.appendChild(el('h3','','🎲 三情景 · 概率',0));
+    const cs=el('div','card');
+    d.scenarios.forEach(s=>{
+      const p=Math.max(0,Math.min(100,Math.round((s.prob||0)*100)));
+      const cl=/乐观/.test(s.tag)?'ok':/悲观/.test(s.tag)?'bad':'wait';
+      cs.appendChild(el('div','mv-scn','<div class="mv-sh"><span class="mv-st '+cl+'">'+s.tag+'</span><b>'+s.name+'</b><span class="mv-p">'+p+'%</span></div><div class="mv-bar"><i class="'+cl+'" style="width:'+p+'%"></i></div>'+(s.desc?('<div class="why">'+s.desc+'</div>'):''),0));
+    });
+    b.appendChild(cs);
+  }
+  // 温度计
+  const th=d.thermo||{};
+  if((th.tiles||[]).length){
+    b.appendChild(el('h3','','🌡️ 环境温度计',0));
+    const ct=el('div','card');
+    ct.appendChild(el('div','kpi-row',th.tiles.map(t=>'<div class="kpi '+(t.c||'')+'"><span class="k-l">'+t.k+'</span><b class="k-v">'+t.v+'</b><span class="k-s">'+t.s+'</span></div>').join(''),0));
+    if((th.idx||[]).length)ct.appendChild(el('div','idx-row',th.idx.map(x=>'<span class="idx-i">'+x.k+' <b class="'+(x.v>=0?'up':'dn')+'">'+(x.v>0?'+':'')+x.v+'%</b></span>').join('')+(th.pos?('<span class="idx-note">'+th.pos+'</span>'):''),0));
+    if(th.nature)ct.appendChild(el('div','study-note','结构：'+th.nature,0));
+    b.appendChild(ct);
+  }
+  // 波动与仓位
+  const v=d.vol||{};
+  if(v.pred_vol_ann!=null){
+    b.appendChild(el('h3','','📉 波动与仓位',0));
+    const cv=el('div','card');
+    cv.appendChild(el('div','kpi-row',
+      '<div class="kpi ok"><span class="k-l">预测5日波动</span><b class="k-v">'+(+v.pred_vol_5d).toFixed(2)+'%</b><span class="k-s">日均绝对</span></div>'+
+      '<div class="kpi"><span class="k-l">年化</span><b class="k-v">'+(+v.pred_vol_ann).toFixed(1)+'%</b><span class="k-s">长期 '+(v.long_run_vol||'-')+'%</span></div>'+
+      '<div class="kpi '+(v.hist_pct<=0.3?'ok':'warn')+'"><span class="k-l">历史分位</span><b class="k-v">'+Math.round((v.hist_pct||0)*100)+'</b><span class="k-s">越低越平静</span></div>'+
+      '<div class="kpi warn"><span class="k-l">基准仓位</span><b class="k-v">'+Math.round((v.baseline_position||0)*100)+'%</b><span class="k-s">长期波动定</span></div>',0));
+    if(v.note)cv.appendChild(el('div','study-note','⚠️ '+v.note,0));
+    b.appendChild(cv);
+  }
+  // 板块方向评级
+  if((d.sectors||[]).length){
+    b.appendChild(el('h3','','🧭 板块方向评级',0));
+    const csec=el('div','card');
+    ['看多','中性','看空'].forEach(g=>{
+      const rows=d.sectors.filter(x=>x.dir===g);if(!rows.length)return;
+      csec.appendChild(el('div','mv-gh '+(g==='看多'?'ok':g==='看空'?'bad':'wait'),g+' · '+rows.length));
+      rows.forEach(x=>csec.appendChild(el('div','sitem','<div class="top"><span class="nm">'+x.name+'</span>'+(x.tags||[]).map(t=>'<span class="pill">'+t+'</span>').join('')+'</div><div class="why">'+x.why+'</div>'),0));
+    });
+    b.appendChild(csec);
+  }
+  // 本周观察
+  if((d.watch||[]).length){
+    b.appendChild(el('h3','','👀 本周观察点(带判据)',0));
+    const cw=el('div','card');
+    d.watch.forEach(w=>cw.appendChild(el('div','sitem','<div class="top"><span class="pill">'+w.d+'</span><span class="nm" style="font-size:13px">'+w.t+'</span></div><div class="why">'+w.n+'</div>'),0));
+    b.appendChild(cw);
+  }
+  // 风险
+  if((d.risks||[]).length){
+    b.appendChild(el('h3','','⚠️ 风险清单',0));
+    const cr=el('div','card');
+    d.risks.forEach(r=>cr.appendChild(el('div','why mv-rk','· '+r)));
+    b.appendChild(cr);
+  }
+  // 汇丰视角
+  const hb=d.hsbc||{};
+  if((hb.items||[]).length){
+    b.appendChild(el('h3','','🏦 汇丰视角(外部锚 · '+hb.as_of+')',0));
+    const ch=el('div','card');
+    hb.items.forEach(it=>ch.appendChild(el('div','sitem','<div class="top"><span class="nm">'+it.k+'</span><span class="mv-st '+mvDirCls(it.dir)+'">'+it.dir+'</span></div>'+(it.note?('<div class="why">'+it.note+'</div>'):'')),0));
+    if(hb.fed)ch.appendChild(el('div','study-note','🏛️ '+hb.fed,0));
+    if(hb.themes)ch.appendChild(el('div','study-note','💡 主题：'+hb.themes,0));
+    b.appendChild(ch);
+  }
+  // 上周复盘
+  if(d.review&&(d.review.text||d.review.realized!=null)){
+    b.appendChild(el('h3','','🔁 上期判断复盘',0));
+    const crv=el('div','card');
+    if(d.review.text)crv.appendChild(el('div','why',d.review.text));
+    else crv.appendChild(el('div','why','上期('+d.review.data_date+')立场「'+d.review.stance+'」→ 此后 '+(d.review.days||0)+' 个交易日 上证累计 '+(d.review.realized>0?'+':'')+d.review.realized+'%'),0);
+    b.appendChild(crv);
+  }
+  b.appendChild(el('div','study-note','⚠️ '+(d.disclaimer||''),0));
+}
 function showTab(t){
   CUR=t;
   document.querySelectorAll('#navTabs button,#navMore button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  ['today','strategy','watch','sdm','history','review','dd','scene','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+  ['today','market','strategy','watch','sdm','history','review','dd','scene','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
+  if(t==='market')renderMarket();
   if(t==='strategy')renderToday();
   if(t==='watch')renderWatch(DAYS[DATE_LIST[TODAYI]]);
   if(t==='sdm')renderSdm(DAYS[DATE_LIST[TODAYI]]);
@@ -1836,6 +1958,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.34','12-19','新增「🌏 市场研判」页(学汇丰《每月专讯》骨架): 一句话结论+立场徽章 → 三情景概率条 → 环境温度计 → 波动与仓位(基准仓位) → 板块方向评级(看多/中性/看空+理由) → 本周观察点(带判据) → 风险清单 → 汇丰视角外部锚(中国/港股/美股/黄金/美债/原油 + FOMC路径) → 上期判断复盘。数据 scripts/build_market_view.py 每日挂 23:30 站点刷新链, 观点文字取 data/market_view_notes.json(我手写, 超10天降级自动兜底)'],
     ['v1.0.33','12-19','首页环境卡加 KPI 横向数据条(宽度/量能/权重成长/情绪/涨跌停净, 带阈值配色)+指数一行, 场景 note 只留判读结论不再重复数字 · SDM 板块树折叠加过渡(展开淡入下滑/收起先淡出), 尊重 reduced-motion'],
     ['v1.0.32','12-19','今日「我的操作建议」重排: 有信号的置顶(按盈亏排序), 无信号的压成一行紧凑条(原来5只全写"暂无新信号"占屏), 模拟盘标签不再重复、买价统一两位小数 · 尽调「详情」六维分改两列+综合分 · 雷达卡行业·市值不换行、图例缩短并提示前40只截断 · 复盘页加分段吸顶导航(盘面/持仓/已平仓/历史/体系), 无信号持仓不再铺一行why'],
     ['v1.0.31','11-10','修正资金标记归属: 燎原「池现金/份数」为模拟盘口径, 只标在模拟盘燎原持仓上; 真实盘燎原(如国恩股份·东财)不再误挂模拟盘池现金标记, 改走真实盘持仓备注'],
