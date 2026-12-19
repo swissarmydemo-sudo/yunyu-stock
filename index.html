@@ -1317,8 +1317,8 @@ function renderWarfare(){
 }
 function paintWarfare(b){
   const d=WG;b.innerHTML='';
-  b.appendChild(el('div','card','<div class="wg-top"><b>御龙诀·观星</b> <span class="mv-stance warn">'+d.version+'</span><span class="mv-date">口径更新 '+String(d.updated_at||'').slice(0,10)+'</span></div><div class="why">'+d.source_note+'</div>',0));
-  (d.items||[]).forEach(it=>{
+  b.appendChild(el('div','card','<div class="wg-top"><b>御龙诀·观星</b> <span class="mv-stance warn">'+d.version+'</span><span class="mv-date">口径更新 '+String(d.updated_at||'').slice(0,10)+'</span></div><div class="why">四战法 = 指星(主仓中长期) / 燎原(长期低频) / 破晓(隔日超短) / 打新。L2 日内做 T 与 ETF 只是叠加层与方向参考, 不是独立战法。<br>'+d.source_note+'</div>',0));
+  const mkCard=it=>{
     const c=el('div','card wg-card');
     c.appendChild(el('div','','<div class="wg-h"><span class="wg-nm">'+it.name+'</span>'+(it.badge?('<span class="mv-st wait">'+it.badge+'</span>'):'')+'</div><div class="why wg-role">'+it.role+'</div>',0));
     if((it.buy||[]).length){c.appendChild(el('div','wg-lb','🟢 怎么买',0));(it.buy||[]).forEach(x=>c.appendChild(el('div','wg-li','· '+x)));}
@@ -1329,8 +1329,16 @@ function paintWarfare(b){
       it.params.forEach(pp=>c.appendChild(el('div','wg-param','<span class="wg-pk">'+pp.k+'</span><span class="wg-pv">'+pp.v+'</span>'+(pp.eff?('<span class="wg-pe">'+pp.eff+'</span>'):''))));
     }
     if(it.note)c.appendChild(el('div','study-note',it.note,0));
-    b.appendChild(c);
-  });
+    return c;
+  };
+  /* 2026-12-19 Frank: L2 做 T / ETF 不是独立战法 → 四战法为主区, 其余归「叠加层与方向参考」 */
+  const core=(d.items||[]).filter(x=>x.group!=='layer'&&x.group!=='ref');
+  const extra=(d.items||[]).filter(x=>x.group==='layer'||x.group==='ref');
+  core.forEach(it=>b.appendChild(mkCard(it)));
+  if(extra.length){
+    b.appendChild(el('h3','','➕ 叠加层 / 方向参考（不是独立战法）',0));
+    extra.forEach(it=>b.appendChild(mkCard(it)));
+  }
   if((d.gates||[]).length){
     b.appendChild(el('h3','','🛡️ 通用闸(四战法共用)',0));
     const cg=el('div','card');
@@ -2008,6 +2016,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.37','12-19','战法说明纠正: L2 日内做T / ETF 不是独立战法 → 主区只放四战法(指星/燎原/破晓/打新), 另起「叠加层/方向参考(不是独立战法)」区放 L2 做T(叠加层, 服务燎原+指星底仓)与 ETF 主题方向(方向参考); 页头写明四战法口径'],
     ['v1.0.36','12-19','新增「📖 战法说明」页(更多里): 六战法卡片(指星/燎原/破晓/L2日内做T/打新/ETF)= 定位+怎么买+仓位+怎么卖+现行口径(现读 algorithm_registry.json 每条 current)+备注; 另有通用闸 5 条(场景/波动仓位/宏观收敛/离场铁律/口径铁律)与版本链。生成 scripts/build_warfare_guide.py, 叙述文本 data/warfare_guide_text.json'],
     ['v1.0.35','12-19','市场研判: 撤掉「汇丰视角」整块(资产方向表/FOMC路径/主题原文不再上站, market_view.json 也不再带 hsbc 字段), 改为一句本人转述的外部锚; 观点区补「观点写于 X 天前 / 已降级自动兜底」提示'],
     ['v1.0.34','12-19','新增「🌏 市场研判」页(学汇丰《每月专讯》骨架): 一句话结论+立场徽章 → 三情景概率条 → 环境温度计 → 波动与仓位(基准仓位) → 板块方向评级(看多/中性/看空+理由) → 本周观察点(带判据) → 风险清单 → 汇丰视角外部锚(中国/港股/美股/黄金/美债/原油 + FOMC路径) → 上期判断复盘。数据 scripts/build_market_view.py 每日挂 23:30 站点刷新链, 观点文字取 data/market_view_notes.json(我手写, 超10天降级自动兜底)'],
