@@ -255,6 +255,26 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rvsub-b{flex:none;font-size:12px;padding:4px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer}
 .rvsub-b:hover{color:var(--txt)}
 .rvsub-b.on{color:var(--txt);background:var(--bg);border-color:var(--line)}
+
+/* 首页 KPI 横向数据条 (2026-12-19) */
+.kpi-row{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}
+.kpi-row::-webkit-scrollbar{display:none}
+.kpi{flex:none;min-width:88px;padding:8px 11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;gap:1px}
+.k-l{font-size:11px;color:var(--dim)}
+.k-v{font-size:15px;font-weight:800;letter-spacing:.01em}
+.k-s{font-size:10.5px;color:var(--dim)}
+.kpi.ok .k-v{color:var(--ok)}
+.kpi.bad .k-v{color:var(--bad)}
+.kpi.warn .k-v{color:var(--gold)}
+.idx-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:9px;font-size:12px;color:var(--dim)}
+.idx-i b{font-weight:700}
+.idx-note{margin-left:auto;font-size:11.5px;color:var(--dim)}
+
+/* SDM 折叠过渡 (2026-12-19) */
+.fold-anim{animation:foldIn .2s cubic-bezier(.2,.7,.3,1)}
+@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.fold-out{opacity:0;transform:translateY(-6px);transition:opacity .17s ease,transform .17s ease}
+@media (prefers-reduced-motion: reduce){.fold-anim{animation:none}.fold-out{transition:none}}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -659,6 +679,13 @@ function renderSdm(d){
   const tb=el('div','card');renderSdmTree(tb);b.appendChild(tb);
 }
 /* -- SDM 板块四级树下钻渲染 -- */
+/* 2026-12-19: SDM 折叠加过渡(展开淡入下滑 / 收起先淡出再隐藏), 尊重 prefers-reduced-motion */
+function foldBox(bx,show){
+  if(!bx)return;
+  const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(show){bx.style.display='block';bx.classList.remove('fold-out');if(!rm){bx.classList.remove('fold-anim');void bx.offsetWidth;bx.classList.add('fold-anim')}}
+  else{if(rm){bx.style.display='none';return}bx.classList.add('fold-out');setTimeout(function(){bx.style.display='none';bx.classList.remove('fold-out')},170)}
+}
 function renderSdmTree(container){
   if(!SDM||!SDM.length){container.appendChild(el('div','study-note','板块台账未载入。'));return}
   /* 2026-11-10 Frank: 一整套 一级→二级→三级 连贯展示; 三层全量平铺(三级内联chip), 按趋势 上行→对峙→下行→其他 分组; 可收起 */
@@ -668,13 +695,13 @@ function renderSdmTree(container){
   const l1=SDM.filter(n=>n.l==='一级').sort((a,b)=>(TORD[a.t]!=null?TORD[a.t]:3)-(TORD[b.t]!=null?TORD[b.t]:3));
   container.appendChild(el('div','study-note','板块 SDM · <b>一级→二级→三级</b> 全量平铺 · 按 <b>上行→对峙→下行→其他</b> 分组 · 点块标题可收起 · 上方可筛选',0));
   const ctrl=el('div','');ctrl.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;align-items:center';
-  [0,1,2,3].forEach(g=>{const[lab,tk,col]=TCAT[g];const n=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g).length;const bb=el('button','btn ghost',`<span style="color:${col}">●</span> ${lab} <span style="opacity:.6">${n}</span>`);bb.style.cssText='font-size:12px;padding:5px 10px';bb.onclick=()=>{bb._o=!bb._o;const bx=container.querySelector('[data-g=\"'+g+'\"]');if(bx)bx.style.display=bb._o?'none':'block';bb.style.opacity=bb._o?.5:1};ctrl.appendChild(bb)});
-  const allBtn=el('button','btn ghost','全部 收起▾');allBtn._o=true;allBtn.style.cssText='font-size:12px;padding:5px 10px;margin-left:auto';allBtn.onclick=()=>{allBtn._o=!allBtn._o;allBtn.textContent=allBtn._o?'全部 收起▾':'全部 展开▸';container.querySelectorAll('[data-g]').forEach(bx=>bx.style.display=allBtn._o?'block':'none')};ctrl.appendChild(allBtn);container.appendChild(ctrl);
+  [0,1,2,3].forEach(g=>{const[lab,tk,col]=TCAT[g];const n=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g).length;const bb=el('button','btn ghost',`<span style="color:${col}">●</span> ${lab} <span style="opacity:.6">${n}</span>`);bb.style.cssText='font-size:12px;padding:5px 10px';bb.onclick=()=>{bb._o=!bb._o;const bx=container.querySelector('[data-g=\"'+g+'\"]');foldBox(bx,!bb._o);bb.style.opacity=bb._o?.5:1};ctrl.appendChild(bb)});
+  const allBtn=el('button','btn ghost','全部 收起▾');allBtn._o=true;allBtn.style.cssText='font-size:12px;padding:5px 10px;margin-left:auto';allBtn.onclick=()=>{allBtn._o=!allBtn._o;allBtn.textContent=allBtn._o?'全部 收起▾':'全部 展开▸';container.querySelectorAll('[data-g]').forEach(bx=>foldBox(bx,allBtn._o))};ctrl.appendChild(allBtn);container.appendChild(ctrl);
   const wrap=el('div','');
   [0,1,2,3].forEach(g=>{
     const grp=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g);if(!grp.length)return;
     const[lab,tk,col]=TCAT[g];
-    const head=el('div','ghead',`<span style="color:${col}">●</span> ${lab} · ${grp.length} 板块`);head._o=true;head.style.cssText='font-weight:700;font-size:13px;color:'+col+';margin:14px 0 4px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer';head.onclick=()=>{head._o=!head._o;const bx=wrap.querySelector('[data-g=\"'+g+'\"]');if(bx)bx.style.display=head._o?'block':'none';head.style.opacity=head._o?1:.5};
+    const head=el('div','ghead',`<span style="color:${col}">●</span> ${lab} · ${grp.length} 板块`);head._o=true;head.style.cssText='font-weight:700;font-size:13px;color:'+col+';margin:14px 0 4px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer';head.onclick=()=>{head._o=!head._o;const bx=wrap.querySelector('[data-g=\"'+g+'\"]');foldBox(bx,head._o);head.style.opacity=head._o?1:.5};
     wrap.appendChild(head);
     const box=el('div','');box.setAttribute('data-g',g);box.style.display='block';
     grp.forEach(n1=>{
@@ -732,7 +759,29 @@ function renderEnv(d, body){
   const today=d.date;
   /* 2026-11-10 Frank: 卖出/持仓操作建议只对"当前用户自己登记的股票"显示。
      owner(指星/破晓/燎原信号都是他自己体系的)→ 展示全部; 其他用户→ 只展示其持仓/自选相关的信号。 */
-  const myo=isOwner()?null:myOpenCodes();
+  function kpiStrip(d){
+  const pm=d.panmian||{};const pt=pm.participation||{};const at=pm.attribution||{};
+  const st=(pm.structure||{});const idx=st.idx||{};
+  const tiles=[];const T=(l,v,cls,sub)=>tiles.push('<div class="kpi '+(cls||'')+'"><span class="k-l">'+l+'</span><b class="k-v">'+v+'</b>'+(sub?('<span class="k-s">'+sub+'</span>'):'')+'</div>');
+  const pct=v=>(v>0?'+':'')+(+v).toFixed(2)+'%';
+  if(pt.width_pct!=null)T('宽度',(+pt.width_pct).toFixed(2)+'%',pt.width_pct>=55?'ok':pt.width_pct>=35?'warn':'bad','上涨家数占比');
+  if(pt.volume_change_pct!=null)T('量能',pct(pt.volume_change_pct),pt.volume_change_pct>0?'ok':'bad','较昨日');
+  if(at.weight!=null||at.growth!=null)T('权重/成长',(at.weight!=null?pct(at.weight):'-')+' / '+(at.growth!=null?pct(at.growth):'-'),(at.weight!=null&&at.growth!=null)?(at.weight>at.growth?'warn':'ok'):'','风格差');
+  if(pt.sentiment!=null)T('情绪',(+pt.sentiment).toFixed(0),pt.sentiment>=70?'warn':pt.sentiment>=40?'':'bad','0~100');
+  if(pt.limit_net!=null)T('涨跌停净',(pt.limit_net>0?'+':'')+(+pt.limit_net).toFixed(0),pt.limit_net>0?'ok':'bad','家数差');
+  if(!tiles.length)return null;
+  const row=el('div','kpi-row',tiles.join(''),0);
+  const idxs=['上证','深成','创业板'].filter(k=>idx[k]!=null);
+  if(idxs.length){
+    const ir=el('div','idx-row',idxs.map(k=>'<span class="idx-i">'+k+' <b class="'+(idx[k]>=0?'up':'dn')+'">'+pct(idx[k])+'</b></span>').join('')
+      +(st.pos?('<span class="idx-note">'+st.pos+'</span>'):''),0);
+    const wrap=el('div','');
+    wrap.appendChild(row);wrap.appendChild(ir);
+    return wrap;
+  }
+  return row;
+}
+const myo=isOwner()?null:myOpenCodes();
   const inMy=code=>{if(myo===null)return true;return myo.has(String(code).slice(-6))};
   /* 场景 + 共振 */
   body.appendChild(sectH3('🧭 今日环境 · '+today, d, 'env'));
@@ -741,9 +790,16 @@ function renderEnv(d, body){
   if(d._meta&&d._meta.scene)sceneHtml+=`<span class="chip">🕐 ${fmtTS(d._meta.scene)} 固化</span>`;
   if(d.scene&&d.scene.confidence)sceneHtml+=`<span class="chip">置信度 <b>${d.scene.confidence}</b>%</span>`;
   if(d.scene&&d.scene.source)sceneHtml+=`<span class="chip">${d.scene.source}</span>`;
-  if(authed&&d.scene&&d.scene.note)sceneHtml+=`<span class="chip" style="color:var(--dim)">${d.scene.note}</span>`;
+  const _kpi0=kpiStrip(d);
+  if(authed&&d.scene&&d.scene.note){
+    /* KPI 条已把数字拆出来 → note 只留判读结论(去掉重复的数字段) */
+    let _nt=String(d.scene.note||'');
+    if(_kpi0&&_nt.indexOf('→')>=0)_nt=_nt.split('→').pop().trim();
+    sceneHtml+=`<span class="chip" style="color:var(--dim)">${_nt}</span>`;
+  }
   sceneHtml+='</div>';
   sce.appendChild(el('div','',sceneHtml,0));
+  if(_kpi0)sce.appendChild(_kpi0);
   if(d.env&&(d.env.advice||d.env.sectors)){
     const adv=d.env.advice||{};
     let advHtml='<div class="legend" style="margin-top:10px">';
@@ -1780,6 +1836,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.33','12-19','首页环境卡加 KPI 横向数据条(宽度/量能/权重成长/情绪/涨跌停净, 带阈值配色)+指数一行, 场景 note 只留判读结论不再重复数字 · SDM 板块树折叠加过渡(展开淡入下滑/收起先淡出), 尊重 reduced-motion'],
     ['v1.0.32','12-19','今日「我的操作建议」重排: 有信号的置顶(按盈亏排序), 无信号的压成一行紧凑条(原来5只全写"暂无新信号"占屏), 模拟盘标签不再重复、买价统一两位小数 · 尽调「详情」六维分改两列+综合分 · 雷达卡行业·市值不换行、图例缩短并提示前40只截断 · 复盘页加分段吸顶导航(盘面/持仓/已平仓/历史/体系), 无信号持仓不再铺一行why'],
     ['v1.0.31','11-10','修正资金标记归属: 燎原「池现金/份数」为模拟盘口径, 只标在模拟盘燎原持仓上; 真实盘燎原(如国恩股份·东财)不再误挂模拟盘池现金标记, 改走真实盘持仓备注'],
     ['v1.0.30','11-10','更正: 破晓槽位只显示<b>真实持仓</b>(未实盘则空槽待买入), 不再把破晓模型「昨买今卖信号」误当持仓; 模型信号单独标「未实盘·非持仓」; <b>破晓不用机动资金</b>(仅指星/燎原各2份), 破晓=资金均分3份(3等额槽); 修正图例'],
