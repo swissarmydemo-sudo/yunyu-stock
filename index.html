@@ -237,6 +237,24 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pin-h{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
 .pin-nm{font-size:12.5px;font-weight:800}
 .pin-d{font-size:12px;color:var(--dim);line-height:1.55}
+/* 操作建议·无信号持仓紧凑条 (2026-12-19) */
+.qhold{border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
+.qh-t{font-size:12px;color:var(--dim);margin-bottom:8px;letter-spacing:.2px}
+.qh-list{display:flex;flex-wrap:wrap;gap:6px}
+.qh-i{display:inline-flex;align-items:baseline;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;background:var(--bg)}
+.qh-p{color:var(--dim);font-size:11.5px}
+
+/* 尽调详情·六维分两列 + 综合 (2026-12-19) */
+.ddsc{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:12.5px;color:var(--dim);line-height:1.8}
+.ddavg{margin-top:6px;font-size:12px;color:var(--dim)}
+.ddavg b{font-size:17px}
+.ddmeta{text-align:center;font-size:11px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 复盘·分段吸顶导航 (2026-12-19) */
+.rvsub{position:sticky;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:6px 8px;margin:6px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--s5);backdrop-filter:blur(12px);scrollbar-width:none}
+.rvsub-b{flex:none;font-size:12px;padding:4px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer}
+.rvsub-b:hover{color:var(--txt)}
+.rvsub-b.on{color:var(--txt);background:var(--bg);border-color:var(--line)}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -531,7 +549,7 @@ function renderWatch(d){
     const box=el('div','');box.style.display='none';
     closed.forEach(h=>{
       const pnl=(h.cost&&h.sell_price)?((h.sell_price-h.cost)/h.cost*100):null;
-      box.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||''}</span><span class="pill">买 ${h.cost}</span>${h.sell_price?('<span class="pill ok">卖 '+h.sell_price+'</span>'):''}<span class="pill">${h.sell_time||''}</span>${pnl!=null?('<span class="pill '+(pnl>=0?'ok':'bad')+'">'+fmtp(pnl)+'</span>'):''}<span class="minibtn" onclick="delHolding('${h.code}')">✕</span></div>`));
+      box.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||''}</span><span class="pill">买 ${(+h.cost).toFixed(2)}</span>${h.sell_price?('<span class="pill ok">卖 '+h.sell_price+'</span>'):''}<span class="pill">${h.sell_time||''}</span>${pnl!=null?('<span class="pill '+(pnl>=0?'ok':'bad')+'">'+fmtp(pnl)+'</span>'):''}<span class="minibtn" onclick="delHolding('${h.code}')">✕</span></div>`));
     });
     b.appendChild(box);
   }
@@ -813,14 +831,29 @@ function renderEnv(d, body){
       op.appendChild(emp);
     }
     else{
-      mine.forEach(h=>{
+      /* 2026-12-19 整理: 有信号的逐条置顶, 无信号的压成一行紧凑条(原来 5 只全是"暂无信号"占屏) */
+      const _rows=mine.map(h=>{
         const c6=String(h.code).slice(-6);
         const q=(d.ret||{})[c6];const cur=(q&&q.price)||h.last||0;const cost=h.cost||0;
         const pnl=(cur&&cost)?((cur-cost)/cost*100):null;
-        let advice=l1For(d,h);
+        let advice=String(l1For(d,h)||'').trim();
         if(pnl!=null){if(pnl<=-10)advice='⚠️ 浮亏 '+fmtp(pnl)+' · 逼近止损 · '+advice;else if(pnl>=12)advice='🏆 '+fmtp(pnl)+' 浮盈 · 关注止盈 · '+advice;}
-        op.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||'自选'}</span>${h.acct?('<span class="pill">'+h.acct+'</span>'):''}${cost?('<span class="pill">买价 '+cost+'</span>'):''}${cur?('<span class="pill">现价 '+cur+'</span>'):''}${pnl!=null?('<span class="pill '+(pnl>=0?'ok':'bad')+'">'+fmtp(pnl)+'</span>'):''}</div><div class="why">💡 ${advice}</div>`));
+        return {h:h,cur:cur,cost:cost,pnl:pnl,advice:advice,quiet:/暂无.*信号/.test(advice)};
       });
+      const _sig=_rows.filter(r=>!r.quiet).sort((a,b)=>(b.pnl==null?-99:b.pnl)-(a.pnl==null?-99:a.pnl));
+      const _quiet=_rows.filter(r=>r.quiet);
+      const _acct=r=>{const a=r.h.acct||'';return (a&&String(r.h.strat||'').indexOf('模拟')<0)?('<span class="pill">'+a+'</span>'):''};
+      _sig.forEach(r=>{
+        op.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(r.h.name,r.h.code)}</span>${bp(r.h.code)}<span class="board">${r.h.strat||'自选'}</span>${_acct(r)}${r.cost?('<span class="pill">买价 '+r.cost.toFixed(2)+'</span>'):''}${r.cur?('<span class="pill">现价 '+r.cur+'</span>'):''}${r.pnl!=null?('<span class="pill '+(r.pnl>=0?'ok':'bad')+'">'+fmtp(r.pnl)+'</span>'):''}</div><div class="why">💡 ${r.advice}</div>`));
+      });
+      if(_quiet.length){
+        const qb=el('div','qhold');
+        qb.appendChild(el('div','qh-t','👀 跟踪中 · 暂无新信号 ('+_quiet.length+'只)'));
+        const ql=el('div','qh-list');
+        _quiet.forEach(r=>ql.appendChild(el('span','qh-i',`${NM(r.h.name,r.h.code)}<span class="qh-p">${String(r.h.strat||'自选').replace('·模拟盘','')}${r.cost?(' · '+r.cost.toFixed(2)):''}</span>`)));
+        qb.appendChild(ql);
+        op.appendChild(qb);
+      }
     }
     body.appendChild(op);
     body.appendChild(el('div','study-note','📌 每只逐股 L1 指导; 完整买卖/卖出登记与复盘在「🎒 自选」。',0));
@@ -951,10 +984,10 @@ function myReviewItems(d){
 }
 function renderReviewOpen(cont,d,x){
   const h=x.h,f=floatingOf(d,h);let advice=l1For(d,h);
-  cont.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||'自选'}</span><span class="pill" style="font-size:10px;color:var(--dim)">${x.kind}</span>${h.cost?('<span class="pill">买 '+h.cost+'</span>'):''}${(h.shares||0)>0?('<span class="pill">'+h.shares+'股</span>'):''}${f.cur?('<span class="pill">现价 '+f.cur+'</span>'):''}${f.pct!=null?('<span class="pill '+(f.pct>=0?'ok':'bad')+'">'+fmtp(f.pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${f.amt>=0?'+':''}${f.amt.toFixed(0)}元</span></div>${advice?('<div class="why">💡 '+advice+'</div>'):''}`));
+  cont.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||'自选'}</span><span class="pill" style="font-size:10px;color:var(--dim)">${x.kind}</span>${h.cost?('<span class="pill">买 '+(+h.cost).toFixed(2)+'</span>'):''}${(h.shares||0)>0?('<span class="pill">'+h.shares+'股</span>'):''}${f.cur?('<span class="pill">现价 '+f.cur+'</span>'):''}${f.pct!=null?('<span class="pill '+(f.pct>=0?'ok':'bad')+'">'+fmtp(f.pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${f.amt>=0?'+':''}${f.amt.toFixed(0)}元</span></div>${(advice&&!/暂无.*信号/.test(advice))?('<div class="why">💡 '+String(advice).trim()+'</div>'):''}`));
 }
 function renderReviewClosed(cont,d,h){const r=realizedOf(h);
-  cont.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||''}</span><span class="pill">买 ${h.cost}</span>${h.sell_price?('<span class="pill ok">卖 '+h.sell_price+'</span>'):''}<span class="pill">${h.sell_time||''}</span>${r.pct!=null?('<span class="pill '+(r.pct>=0?'ok':'bad')+'">'+fmtp(r.pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${r.amt>=0?'+':''}${r.amt.toFixed(0)}元</span></div>`));
+  cont.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(h.name,h.code)}</span>${bp(h.code)}<span class="board">${h.strat||''}</span><span class="pill">买 ${(+h.cost).toFixed(2)}</span>${h.sell_price?('<span class="pill ok">卖 '+h.sell_price+'</span>'):''}<span class="pill">${h.sell_time||''}</span>${r.pct!=null?('<span class="pill '+(r.pct>=0?'ok':'bad')+'">'+fmtp(r.pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${r.amt>=0?'+':''}${r.amt.toFixed(0)}元</span></div>`));
 }
 function renderSystemReview(body,d){
   const rows=[];let totR=0,nR=0;
@@ -1001,7 +1034,7 @@ function renderReviewSnap(d,body,snap){
   body.appendChild(el('div','card',`<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px"><span>持仓中 <b>${sm.open_count??open.length}</b> 只 · 浮盈 <b class="${fAmt>=0?'ok':'bad'}">${fAmt>=0?'+':''}${(fAmt/10000).toFixed(2)}万</b></span><span>已平仓 <b>${sm.closed_count??closed.length}</b> 只 · 兑现 <b class="${cAmt>=0?'ok':'bad'}">${cAmt>=0?'+':''}${(cAmt/10000).toFixed(2)}万</b></span><span>已平仓胜率 <b>${sm.win_rate??0}%</b></span><span style="color:var(--dim)">· 每晚23:30快照${snap.ts?(' 更新'+snap.ts.slice(0,16).replace('T',' ')):''}</span></div>`,0));
   if(isOwner())body.appendChild(el('div','study-note','主账号复盘：🏦真实仓 + 📈模拟仓 + 🎒手动自选三层；每晚自动生成当日持仓快照。',0));
   body.appendChild(sectH3('📌 持仓中 · 浮盈浮亏 + 今日L1 ('+open.length+')', d, 'watch'));
-  if(open.length){const card=el('div','card');open.forEach(o=>card.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(o.name,o.code)}</span>${bp(o.code)}<span class="board">${o.strat||'自选'}</span><span class="pill" style="font-size:10px;color:var(--dim)">${o.kind||'🎒自选'}</span>${o.cost?('<span class="pill">买 '+o.cost+'</span>'):''}${o.shares?('<span class="pill">'+o.shares+'股</span>'):''}${o.cur?('<span class="pill">现价 '+o.cur+'</span>'):''}${o.pnl_pct!=null?('<span class="pill '+(o.pnl_pct>=0?'ok':'bad')+'">'+fmtp(o.pnl_pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${o.pnl_amt>=0?'+':''}${(o.pnl_amt).toFixed(0)}元</span></div>${o.sdm?('<div class="why">🧭 走势(SDM)：'+o.sdm+'</div>'):''}${(o.action||o.reason)?('<div class="why">💡 '+((o.action?('['+o.action+'] '):''))+((o.reason||'').slice(0,120))+'</div>'):''}`)));body.appendChild(card)}
+  if(open.length){const card=el('div','card');open.forEach(o=>card.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(o.name,o.code)}</span>${bp(o.code)}<span class="board">${o.strat||'自选'}</span><span class="pill" style="font-size:10px;color:var(--dim)">${o.kind||'🎒自选'}</span>${o.cost?('<span class="pill">买 '+(+o.cost).toFixed(2)+'</span>'):''}${o.shares?('<span class="pill">'+o.shares+'股</span>'):''}${o.cur?('<span class="pill">现价 '+o.cur+'</span>'):''}${o.pnl_pct!=null?('<span class="pill '+(o.pnl_pct>=0?'ok':'bad')+'">'+fmtp(o.pnl_pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${o.pnl_amt>=0?'+':''}${(o.pnl_amt).toFixed(0)}元</span></div>${o.sdm?('<div class="why">🧭 走势(SDM)：'+o.sdm+'</div>'):''}${(o.action||o.reason)?('<div class="why">💡 '+((o.action?('['+o.action+'] '):''))+((o.reason||'').slice(0,120))+'</div>'):''}`)));body.appendChild(card)}
   else body.appendChild(el('div','study-note','当日无持仓。去「🎒自选」登记。',0));
   if(closed.length){body.appendChild(el('div','',`<button class="btn ghost" style="margin:8px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 兑现复盘 (${closed.length})">▸ 🏁 已平仓 · 兑现复盘 (${closed.length})</button>`));const cx=el('div','card');cx.style.display='none';closed.forEach(h=>renderReviewClosed(cx,d,h));body.appendChild(cx)}
 }
@@ -1044,6 +1077,21 @@ function renderPanmian(body,d){
   box.appendChild(grid);
   body.appendChild(box);
 }
+function rvSubNav(body){
+  const defs=[['🔭 盘面','盘面解读'],['📌 持仓','持仓中 · 浮盈浮亏'],['🏁 已平仓','已平仓 · 兑现复盘'],['📜 历史','历史深度复盘'],['📈 体系','体系推荐复盘']];
+  const bar=el('div','rvsub');
+  defs.forEach(function(dd){
+    const b=el('button','rvsub-b',dd[0]);
+    b.onclick=function(){
+      const els=[].slice.call(body.querySelectorAll('*'));
+      const tgt=els.find(e=>e.children.length===0&&e.textContent.indexOf(dd[1])>=0)||els.find(e=>e.textContent.indexOf(dd[1])>=0);
+      if(tgt){const y=tgt.getBoundingClientRect().top+window.scrollY-(bar.offsetHeight+60);window.scrollTo({top:y,behavior:'smooth'})}
+      bar.querySelectorAll('.rvsub-b').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    };
+    bar.appendChild(b);
+  });
+  return bar;
+}
 function renderReview(d, body){
   body.innerHTML='';
   body.appendChild(el('h3','','⚡ 我的复盘 · '+d.date,0));
@@ -1056,6 +1104,9 @@ function renderReview(d, body){
   else renderReviewLive(d,body);
   if(isOwner())renderOwnerHistory(body);
   renderSystemReview(body,d);
+  const _sb=rvSubNav(body);body.insertBefore(_sb,body.children[1]||null);
+  const _nh=(document.querySelector('.nav-tab')||{offsetHeight:48}).offsetHeight||48;
+  _sb.style.top=(_nh+8)+'px';
 }
 /* ===== 历史导航 ===== */
 let HISTI=DATE_LIST.length-1;
@@ -1155,7 +1206,10 @@ function renderDDList(){
       +'<div><span style="font-size:18px;font-weight:800">'+s.name+'</span> <span style="color:var(--dim);font-size:13px">'+s.code+'</span>'
       +'<div style="color:var(--dim);font-size:12px;margin-top:4px">'+((s.identity&&s.identity.sw1)||'')+' / '+((s.identity&&s.identity.l3)||'')+' · 市值 '+((s.identity&&s.identity.cap_yi)||'?')+'亿 · '+((s.identity&&s.identity.board)||'')+'</div></div>'
       +'<span class="ddrate '+rc+'">'+rt+'</span></div>';
-    h+='<div style="display:flex;gap:14px;align-items:center;margin:10px 0 4px"><div style="flex:none">'+ddRadar(s,132)+'</div><div style="flex:1;font-size:12.5px;color:var(--dim);line-height:1.9">'+ddScoreVals(s).map(v=>'<div>'+v[0]+' <b style="color:'+(v[1]>=70?'var(--ok)':v[1]>=50?'#ffc76e':'var(--bad)')+'">'+v[1]+'</b></div>').join('')+'</div></div>';
+    const _sv=ddScoreVals(s);const _avg=Math.round(_sv.reduce((t,v)=>t+v[1],0)/_sv.length);
+    h+='<div style="display:flex;gap:16px;align-items:center;margin:10px 0 4px"><div style="flex:none">'+ddRadar(s,132)+'</div>'
+      +'<div style="flex:1;min-width:0"><div class="ddsc">'+_sv.map(v=>'<div>'+v[0]+' <b style="color:'+(v[1]>=70?'var(--ok)':v[1]>=50?'#ffc76e':'var(--bad)')+'">'+v[1]+'</b></div>').join('')+'</div>'
+      +'<div class="ddavg">综合 <b style="color:'+(_avg>=70?'var(--ok)':_avg>=50?'#ffc76e':'var(--bad)')+'">'+_avg+'</b><span>/100</span></div></div></div>';
     if(s.categories&&s.categories.length)h+='<div class="ddrow"><div class="ddlabel">市场画像</div><div class="ddbody">'+s.categories.map(x=>'<span class="cptag">'+x+'</span>').join('')+'</div></div>';
     if(s.main)h+='<div class="ddrow"><div class="ddlabel">主营业务</div><div class="ddbody">'+String(s.main).slice(0,120)+'</div></div>';
     if(comp)h+='<div class="ddrow"><div class="ddlabel">收入构成</div><div class="ddbody">'+comp+'</div></div>';
@@ -1273,7 +1327,7 @@ function renderDDRadar(){
     card.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><div><b style="font-size:14px">'+s.name+'</b> <span class="v" style="font-size:11px">'+s.code+'</span></div><span class="ddrate '+rc+'" style="font-size:11px;padding:2px 8px">'+(s.rating||'').replace('正常','')+'</span></div>'
       +'<div style="margin:6px 0">'+ddRadar(s,150,ddBenchFor(s))+'</div>'
       +'<div style="text-align:center;font-size:11.5px;color:var(--dim)">综合 <b style="color:'+(avg>=70?'var(--ok)':avg>=50?'#ffc76e':'var(--bad)')+';font-size:14px">'+avg+'</b>/100</div>'
-      +'<div style="text-align:center;font-size:11px;color:var(--dim);margin-top:3px">'+(s.identity&&s.identity.sw1||'')+' · 市值'+((s.identity&&s.identity.cap_yi)||'?')+'亿</div>';
+      +'<div class="ddmeta">'+(s.identity&&s.identity.sw1||'')+' · 市值'+((s.identity&&s.identity.cap_yi)||'?')+'亿</div>';
     const cbtn=document.createElement('span');cbtn.className='ddcmpbtn'+(sel?' on':'');cbtn.textContent='⚖';cbtn.title='加入对比';
     cbtn.onclick=(e)=>{e.stopPropagation();ddToggleCmp(s.code)};
     card.appendChild(cbtn);
@@ -1282,7 +1336,8 @@ function renderDDRadar(){
     grid.appendChild(card);
   });
   b.appendChild(grid);
-  const info=document.createElement('div');info.style.cssText='color:var(--dim);font-size:12px;padding:8px 2px';info.textContent='盈利(ROE)/成长(净利同比)/估值(PE)/安全(质押)/景气(SDM板块)/动量(20·60日) · 🟡实线=本股 · ⚪虚线=同板块中位 · 点卡片看详情 · 点 ⚖ 选两只对比';b.appendChild(info);
+  const info=document.createElement('div');info.style.cssText='color:var(--dim);font-size:12px;padding:8px 2px';info.textContent='六维: 盈利ROE/成长净利同比/估值PE/安全质押/景气SDM板块/动量20·60日 · 实线=本股, 虚线=同板块中位 · 点卡片看详情, 点 ⚖ 选两只对比'
+    +(list.length>40?(' · 已显示前 40 只(共 '+list.length+' 只), 用上方搜索缩小'):'');b.appendChild(info);
 }
 function ddDiffCell(s,idx){
   const bv=ddBenchFor(s);if(!bv)return '<span class="v">-</span>';
@@ -1725,6 +1780,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.32','12-19','今日「我的操作建议」重排: 有信号的置顶(按盈亏排序), 无信号的压成一行紧凑条(原来5只全写"暂无新信号"占屏), 模拟盘标签不再重复、买价统一两位小数 · 尽调「详情」六维分改两列+综合分 · 雷达卡行业·市值不换行、图例缩短并提示前40只截断 · 复盘页加分段吸顶导航(盘面/持仓/已平仓/历史/体系), 无信号持仓不再铺一行why'],
     ['v1.0.31','11-10','修正资金标记归属: 燎原「池现金/份数」为模拟盘口径, 只标在模拟盘燎原持仓上; 真实盘燎原(如国恩股份·东财)不再误挂模拟盘池现金标记, 改走真实盘持仓备注'],
     ['v1.0.30','11-10','更正: 破晓槽位只显示<b>真实持仓</b>(未实盘则空槽待买入), 不再把破晓模型「昨买今卖信号」误当持仓; 模型信号单独标「未实盘·非持仓」; <b>破晓不用机动资金</b>(仅指星/燎原各2份), 破晓=资金均分3份(3等额槽); 修正图例'],
     ['v1.0.29','11-10','槽位卡补齐四战法: 真实盘新增<b>破晓</b>槽位(隔日T+1·展示昨买今卖当前持仓+机动弹药), 新增<b>📋打新</b>区(申购记录: 名称/板块/状态/中签); 与指星/燎原四战法齐平, 真实/模拟独立算'],
