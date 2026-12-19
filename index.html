@@ -752,6 +752,12 @@ function renderEnv(d, body){
       if(pxb.length){
         cpx.appendChild(el('div','tier','🟢 尾盘买入(今日推荐)',0));
         pxb.slice(0,6).forEach(r=>cpx.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(r.name,r.code)}</span>${bp(r.code)}<span class="tag ok">尾盘买</span><span class="pill">参考价 ${r.price}</span>${(r.pred_gap!=null)?('<span class="pill">预测高开+'+r.pred_gap+'%</span>'):''}</div>`)));
+        // 2026-12-19: 预测值横向差过小=模型当日塌缩(排序≈随机), 别把 +1.28% 当精度看
+        const _pg=pxb.map(r=>r.pred_gap).filter(v=>v!=null);
+        if(_pg.length>=3){
+          const _sp=Math.max.apply(null,_pg)-Math.min.apply(null,_pg);
+          if(_sp<0.05) cpx.appendChild(el('div','study-note','⚠️ 模型今日区分度低：'+_pg.length+' 只候选的预测高开只差 '+(_sp<0.1?_sp.toFixed(3):_sp.toFixed(2))+'pp（正常日 0.1~0.5pp），顺位≈随机，"预测高开"这个数不要当精度看。',0));
+        }
       }else{
         cpx.appendChild(el('div','study-note','⏳ 今日破晓推荐请等待 · 约14:50后生成(尾盘买入建议, 到时自动同步本页)。',0));
       }
