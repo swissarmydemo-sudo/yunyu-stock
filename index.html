@@ -296,6 +296,22 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mv-gh{font-size:12px;font-weight:800;margin:10px 0 4px;letter-spacing:.3px}
 .mv-gh.ok{color:var(--ok)}.mv-gh.bad{color:var(--bad)}.mv-gh.wait{color:var(--gold)}
 .mv-rk{margin:5px 0;line-height:1.7}
+
+/* 战法说明页 (2026-12-19) */
+.wg-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;font-size:15px}
+.wg-card{margin-top:12px}
+.wg-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.wg-nm{font-size:16px;font-weight:800}
+.wg-role{color:var(--txt);opacity:.85;line-height:1.7}
+.wg-lb{font-size:12px;font-weight:800;color:var(--dim);margin:10px 0 4px;letter-spacing:.3px}
+.wg-li{font-size:13px;line-height:1.8;color:var(--txt)}
+.wg-size{font-size:13px;line-height:1.8;margin-top:6px}
+.wg-param{display:flex;gap:8px;font-size:11.5px;color:var(--dim);line-height:1.7;padding:4px 0;border-bottom:1px dashed var(--line)}
+.wg-pk{flex:none;min-width:76px;font-family:ui-monospace,Menlo,monospace;opacity:.75}
+.wg-pv{flex:1;min-width:0}
+.wg-pe{flex:none;opacity:.6}
+.wg-gate{margin:8px 0}
+.wg-gate b{font-size:13px}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -334,6 +350,7 @@ html{color-scheme:light dark}
     <button data-tab="scene">🎬 场景</button>
     <button data-tab="vol">🌡️ 风险状态</button>
     <button data-tab="policy">📋 政策</button>
+    <button data-tab="warfare">📖 战法说明</button>
     <button data-tab="research">📚 研究</button>
     <button data-tab="feedback">💬 建议</button>
     <button data-tab="about">ⓘ 关于</button>
@@ -356,6 +373,7 @@ html{color-scheme:light dark}
   <div id="tab-scene" class="hidden"><div id="sceneBody"></div></div>
   <div id="tab-vol" class="hidden"><div id="volBody"></div></div>
   <div id="tab-policy" class="hidden"><div id="policyBody"></div></div>
+  <div id="tab-warfare" class="hidden"><div id="warfareBody"></div></div>
   <div id="tab-history" class="hidden">
     <div class="datebar">
       <button class="btn ghost" id="histPrev">← 前一日</button>
@@ -1288,10 +1306,49 @@ function paintMarket(b){
   }
   b.appendChild(el('div','study-note','⚠️ '+(d.disclaimer||''),0));
 }
+/* ===== 战法说明 (2026-12-19 新页: 参数现读 algorithm_registry, 叙述取 warfare_guide_text) ===== */
+let WG=null,WGQ=false;
+function renderWarfare(){
+  const b=$('warfareBody');if(!b)return;
+  if(WG){paintWarfare(b);return}
+  if(WGQ)return;WGQ=true;
+  b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">📖 加载战法说明…</div>';
+  fetch('warfare_guide.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{WG=d;WGQ=false;paintWarfare(b)}).catch(e=>{WGQ=false;b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});
+}
+function paintWarfare(b){
+  const d=WG;b.innerHTML='';
+  b.appendChild(el('div','card','<div class="wg-top"><b>御龙诀·观星</b> <span class="mv-stance warn">'+d.version+'</span><span class="mv-date">口径更新 '+String(d.updated_at||'').slice(0,10)+'</span></div><div class="why">'+d.source_note+'</div>',0));
+  (d.items||[]).forEach(it=>{
+    const c=el('div','card wg-card');
+    c.appendChild(el('div','','<div class="wg-h"><span class="wg-nm">'+it.name+'</span>'+(it.badge?('<span class="mv-st wait">'+it.badge+'</span>'):'')+'</div><div class="why wg-role">'+it.role+'</div>',0));
+    if((it.buy||[]).length){c.appendChild(el('div','wg-lb','🟢 怎么买',0));(it.buy||[]).forEach(x=>c.appendChild(el('div','wg-li','· '+x)));}
+    if(it.size)c.appendChild(el('div','wg-size','<b>仓位</b> '+it.size,0));
+    if((it.sell||[]).length){c.appendChild(el('div','wg-lb','🔴 怎么卖',0));(it.sell||[]).forEach(x=>c.appendChild(el('div','wg-li','· '+x)));}
+    if((it.params||[]).length){
+      c.appendChild(el('div','wg-lb','⚙️ 现行口径（现读注册表）',0));
+      it.params.forEach(pp=>c.appendChild(el('div','wg-param','<span class="wg-pk">'+pp.k+'</span><span class="wg-pv">'+pp.v+'</span>'+(pp.eff?('<span class="wg-pe">'+pp.eff+'</span>'):''))));
+    }
+    if(it.note)c.appendChild(el('div','study-note',it.note,0));
+    b.appendChild(c);
+  });
+  if((d.gates||[]).length){
+    b.appendChild(el('h3','','🛡️ 通用闸(四战法共用)',0));
+    const cg=el('div','card');
+    d.gates.forEach(g=>cg.appendChild(el('div','wg-gate','<b>'+g.k+'</b><div class="why">'+g.v+'</div>')));
+    b.appendChild(cg);
+  }
+  if((d.history||[]).length){
+    b.appendChild(el('h3','','🧾 版本链',0));
+    const ch=el('div','card');
+    d.history.forEach(h=>ch.appendChild(el('div','vrow','<div class="vbadge">'+h.v+'</div><div class="vdate">'+h.date+'</div><div class="vtxt">'+h.change+'</div>')));
+    b.appendChild(ch);
+  }
+  b.appendChild(el('div','study-note','⚠️ '+(d.disclaimer||''),0));
+}
 function showTab(t){
   CUR=t;
   document.querySelectorAll('#navTabs button,#navMore button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  ['today','market','strategy','watch','sdm','history','review','dd','scene','vol','policy','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+  ['today','market','strategy','watch','sdm','history','review','dd','scene','vol','policy','warfare','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
   if(t==='market')renderMarket();
   if(t==='strategy')renderToday();
@@ -1303,6 +1360,7 @@ function showTab(t){
   if(t==='scene')renderScene();
   if(t==='vol')renderVol();
   if(t==='policy')renderPolicy();
+  if(t==='warfare')renderWarfare();
   if(t==='research')renderResearch();
   if(t==='feedback')renderFeedback();
   if(t==='about')renderAbout();
@@ -1950,6 +2008,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.36','12-19','新增「📖 战法说明」页(更多里): 六战法卡片(指星/燎原/破晓/L2日内做T/打新/ETF)= 定位+怎么买+仓位+怎么卖+现行口径(现读 algorithm_registry.json 每条 current)+备注; 另有通用闸 5 条(场景/波动仓位/宏观收敛/离场铁律/口径铁律)与版本链。生成 scripts/build_warfare_guide.py, 叙述文本 data/warfare_guide_text.json'],
     ['v1.0.35','12-19','市场研判: 撤掉「汇丰视角」整块(资产方向表/FOMC路径/主题原文不再上站, market_view.json 也不再带 hsbc 字段), 改为一句本人转述的外部锚; 观点区补「观点写于 X 天前 / 已降级自动兜底」提示'],
     ['v1.0.34','12-19','新增「🌏 市场研判」页(学汇丰《每月专讯》骨架): 一句话结论+立场徽章 → 三情景概率条 → 环境温度计 → 波动与仓位(基准仓位) → 板块方向评级(看多/中性/看空+理由) → 本周观察点(带判据) → 风险清单 → 汇丰视角外部锚(中国/港股/美股/黄金/美债/原油 + FOMC路径) → 上期判断复盘。数据 scripts/build_market_view.py 每日挂 23:30 站点刷新链, 观点文字取 data/market_view_notes.json(我手写, 超10天降级自动兜底)'],
     ['v1.0.33','12-19','首页环境卡加 KPI 横向数据条(宽度/量能/权重成长/情绪/涨跌停净, 带阈值配色)+指数一行, 场景 note 只留判读结论不再重复数字 · SDM 板块树折叠加过渡(展开淡入下滑/收起先淡出), 尊重 reduced-motion'],
