@@ -2581,6 +2581,12 @@ async function openStock(code,fromHash){
   const last=k.length?k[k.length-1][1]:null, prev=k.length>1?k[k.length-2][1]:null;
   const pct=(last!=null&&prev)?(last/prev-1)*100:null;
   const hs=scHoldings(code);
+  /* 把我自己的买入/卖出也记进时间线(每个用户各看各的) */
+  (hs||[]).forEach(h=>{
+    if(h.buy_time)evs.push([String(h.buy_time).slice(0,10),'我的买入',(h.strat||'')+' 成本 '+(+h.cost||0).toFixed(2)+(h.shares?(' · '+h.shares+'股'):''),null]);
+    if(h.sell_time)evs.push([String(h.sell_time).slice(0,10),'我的卖出','卖出价 '+(+h.sell_price||0).toFixed(2),null]);
+  });
+  if(evs.length>1)evs.sort((a,b)=>a[0]<b[0]?1:(a[0]>b[0]?-1:0));
   let holdHtml='<div class="sc-empty">当前不在我的持仓/自选里</div>';
   if(hs.length){
     holdHtml='<div class="sc-kv">'+hs.map(h=>{
