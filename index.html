@@ -601,7 +601,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
 <div id="stockCard"><div class="sc-wrap" id="scWrap"></div></div>
 <div class="modal-mask hidden" id="qMask" style="z-index:70"></div>
 <div class="qbox hidden" id="qBox">
-  <div class="q-in"><input id="qInput" placeholder="输入代码或名称，如 002768 / 国恩" autocomplete="off"><button class="q-x" id="qClose">×</button></div>
+  <div class="q-in"><input id="qInput" placeholder="代码 / 名称 / 拼音首字母，如 002768 / 国恩 / gegf" autocomplete="off"><button class="q-x" id="qClose">×</button></div>
   <div class="q-res" id="qRes"></div>
 </div>
 <div class="modal-mask hidden" id="authModal">
@@ -2410,8 +2410,11 @@ function bindAuth(){
   $('authRegister').onclick=async()=>{const e=$('authEmail').value.trim(),p=$('authPass').value;$('authMsg').textContent='';if(!e||!p){$('authMsg').textContent='请填写邮箱和密码';return}if(p.length<6){$('authMsg').textContent='密码至少6位';return}const{data,error}=await DB.auth.signUp({email:e,password:p});if(error){$('authMsg').textContent=error.message;return}if(data.session){closeAuth();applySession(data.session)}else{$('authMsg').textContent='注册成功,请到邮箱确认后登录'}};
 }
 
-/* ── 全站搜代码直达(2026-12-19): 统一入口, 搜到直接跳到该股所在页并高亮 ── */
+/* ── 全站搜索 v2(2026-12-19): 代码 / 中文 / 中文模糊(字按序) / 拼音首字母与全拼(不分大小写) ── */
 function qCode(c){return String(c||'').replace(/\D/g,'').slice(-6)}
+let PY=null;            /* 拼音词典 {code:[首字母, 全拼]} 按需加载 */
+let QIDX=null;          /* 搜索索引缓存(含全市场名称) */
+function qSeq(s,q){let i=0;for(const ch of q){i=s.indexOf(ch,i);if(i<0)return false;i++}return true}
 function qBuildIndex(){
   const idx=[],by={};
   /* 同一只票在多处出现(今日建议/燎原/自选/尽调)合并成一行, 来源用 · 连接, 跳转按优先级 today>strategy>watch>dd */
@@ -2435,24 +2438,50 @@ function qBuildIndex(){
   ((d.poxiao||{}).sell_today||[]).forEach(x=>add(x.code,x.name,'破晓卖出','strategy'));
   (MYH||[]).concat(AUTOH||[],SIH||[]).forEach(x=>add(x.code,x.name,'自选','watch'));
   ((DDD&&DDD.stocks)||[]).forEach(x=>add(x.code,x.name,'尽调','dd'));
+  /* 全市场兜底: 任何 A 股都能按 代码/中文/拼音首字母 搜到(无事件卡的票点开用全市场走势兜底) */
+  if(NMAP&&NMAP.code2name){for(const c in NMAP.code2name){if(!by[c]){by[c]={code:c,name:NMAP.code2name[c],srcs:[],tab:'none'};idx.push(by[c])}}}
   return idx;
 }
+function qIndex(){if(!QIDX)QIDX=qBuildIndex();return QIDX}
+function qScore(x,q){
+  const cd=x.code, nm=(x.name||'').toLowerCase(), py=PY&&PY[cd];
+  const ini=py?py[0]:'', full=py?py[1]:'';
+  if(cd===q)return 1000;
+  if(nm===q)return 980;
+  if(cd.indexOf(q)===0)return 900;
+  if(nm.indexOf(q)>=0)return 800;
+  if(ini&&ini===q)return 790;
+  if(ini&&ini.indexOf(q)===0)return 770;
+  if(cd.indexOf(q)>=0)return 740;
+  if(ini&&ini.indexOf(q)>=0)return 620;
+  if(full&&full.indexOf(q)>=0)return 560;
+  if(q.length>=2&&/[^\x00-\x7f]/.test(q)&&qSeq(nm,q))return 420;      /* 中文模糊: 字按顺序出现即可 国股→国恩股份 */
+  if(q.length>=2&&/^[a-z0-9]+$/.test(q)&&ini&&qSeq(ini,q))return 340; /* 首字母跳字 ggf→国恩股份 */
+  return 0;
+}
 function qOpen(){
+  QIDX=null;
   $('qBox').classList.remove('hidden');$('qMask').classList.remove('hidden');
   const i=$('qInput');i.value='';qRender('');
-  /* 尽调档案按需加载(平时只在进尽调页时才拉), 拉完重渲染一次, 否则搜不到尽调来源 */
-  if(!DDD){fetch('dd_profiles.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{DDD=d;if(!$('qBox').classList.contains('hidden'))qRender($('qInput').value)}).catch(()=>{})}
+  /* 尽调档案 + 拼音词典按需加载, 拉完重渲染一次 */
+  if(!DDD){fetch('dd_profiles.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{DDD=d;QIDX=null;if(!$('qBox').classList.contains('hidden'))qRender($('qInput').value)}).catch(()=>{})}
+  if(!PY){fetch('stock_pinyin.json').then(r=>r.json()).then(d=>{PY=d;if(!$('qBox').classList.contains('hidden'))qRender($('qInput').value)}).catch(()=>{})}
   setTimeout(()=>i.focus(),60);
 }
 function qClose(){$('qBox').classList.add('hidden');$('qMask').classList.add('hidden')}
 function qRender(q){
   q=String(q||'').trim().toLowerCase();
-  const box=$('qRes'),idx=qBuildIndex();
+  const box=$('qRes'),idx=qIndex();
   let hits;
   if(!q){hits=idx.slice(0,12)}
-  else{hits=idx.filter(x=>x.code.indexOf(q)>=0||(x.name||'').toLowerCase().indexOf(q)>=0).slice(0,40)}
-  if(!hits.length){box.innerHTML='<div class="q-empty">没找到匹配的标的（只在今日建议/推荐池/自选/尽调里找）</div>';return}
-  box.innerHTML=hits.map((x,i)=>`<div class="q-row" data-i="${i}"><span class="q-nm">${x.name||'—'}</span><span class="q-cd">${x.code}</span><span class="q-src">${x.srcs.slice(0,3).join(' · ')}</span></div>`).join('');
+  else{
+    const sc=[];
+    for(const x of idx){const s=qScore(x,q);if(s>0)sc.push([s,x])}
+    sc.sort((a,b)=>b[0]-a[0]||(b[1].srcs.length?1:0)-(a[1].srcs.length?1:0)||(a[1].code<b[1].code?-1:1));
+    hits=sc.slice(0,40).map(p=>p[1]);
+  }
+  if(!hits.length){box.innerHTML='<div class="q-empty">没找到匹配的标的（支持 代码 / 名称 / 中文模糊 / 拼音首字母 如 gegf）</div>';return}
+  box.innerHTML=hits.map((x,i)=>`<div class="q-row" data-i="${i}"><span class="q-nm">${x.name||'—'}</span><span class="q-cd">${x.code}</span><span class="q-src">${x.srcs.length?x.srcs.slice(0,3).join(' · '):'全市场'}</span></div>`).join('');
   box.querySelectorAll('.q-row').forEach(r=>r.onclick=()=>{const h=hits[+r.dataset.i];qClose();openStock(h.code)});
 }
 function qGo(code,tab){
@@ -2475,6 +2504,9 @@ function bindQ(){
   $('qInput').onkeydown=e=>{if(e.key==='Escape')qClose();if(e.key==='Enter'){const f=$('qRes').querySelector('.q-row');if(f)f.click()}};
 }
 
+/* 全市场 60 日收盘兜底(只给没收录事件卡的票用, 约 1.7MB, 首次点开才拉) */
+let KLALL=null;
+async function loadKlineAll(){if(KLALL)return KLALL;try{const r=await fetch('kline60.json');if(r.ok)KLALL=await r.json()}catch(e){}return KLALL}
 /* ── 标的卡 v2.0.0 ── */
 let SCCUR=null;
 function scHoldings(code){
@@ -2508,7 +2540,8 @@ async function openStock(code,fromHash){
   let j=null;
   try{const r=await fetch('stock/'+code+'.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}
   if(SCCUR!==code) return;
-  const k=(j&&j.k)||[], evs=(j&&j.e)||[];
+  let k=(j&&j.k)||[]; const evs=(j&&j.e)||[];
+  if(!k.length&&!j){const kl=await loadKlineAll();const a=kl&&kl.k&&kl.k[code];if(a&&a.length){const off=kl.d.length-a.length;k=a.map((v,i)=>[kl.d[i+off],v])}}
   const nm=(j&&j.n)||(NMAP&&NMAP.code2name&&NMAP.code2name[code])||'—';
   const last=k.length?k[k.length-1][1]:null, prev=k.length>1?k[k.length-2][1]:null;
   const pct=(last!=null&&prev)?(last/prev-1)*100:null;
@@ -2535,7 +2568,7 @@ async function openStock(code,fromHash){
   const evHtml=evs.length? evs.map(e=>{
     const pr=(e[3]!=null&&e[3]!==undefined)?`<em>@${e[3]}</em>`:'';
     return `<div class="sc-ev"><div class="d">${e[0].slice(5)}</div><div class="s">${e[1]}</div><div class="t">${e[2]}${pr}</div></div>`;
-  }).join('') : '<div class="sc-empty">这 41 天里它没进过候选池/建议/离场信号</div>';
+  }).join('') : (j?'<div class="sc-empty">这 41 天里它没进过候选池/建议/离场信号</div>':'<div class="sc-empty">未收录事件卡（近 41 天没进过候选池/建议/持仓/尽调），只有全市场走势</div>');
   $('scWrap').innerHTML=`
     <div class="sc-top"><button class="sc-back" onclick="closeStock()">‹ 返回</button>
       <span class="sc-name">${nm}</span><span class="sc-code">${code}</span>
