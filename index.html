@@ -284,9 +284,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mv-stance.ok{color:var(--ok);border-color:var(--ok)}
 .mv-stance.bad{color:var(--bad);border-color:var(--bad)}
 .mv-stance.warn{color:var(--gold);border-color:var(--gold)}
-.mv-date{font-size:12px;color:var(--dim)}
+.mv-date{font-size:12px;color:var(--dim);white-space:nowrap}
+.mv-top{flex-wrap:wrap;row-gap:6px}
 .mv-head{font-size:17px;font-weight:800;line-height:1.5;margin:2px 0 10px}
 .mv-th{line-height:1.75;margin-top:6px}
+/* 论点行: 标签(盘面/波动/外部)+ 正文, 标签左侧细竖线 */
+details.dsc{margin:6px 0 10px}
+details.dsc summary{list-style:none;cursor:pointer;font-size:12px;color:var(--dim);display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:999px}
+details.dsc summary::-webkit-details-marker{display:none}
+details.dsc summary::after{content:"▼";font-size:10px;opacity:.7}
+details.dsc[open] summary::after{content:"▲"}
+details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--dim);padding-left:2px}
+.mv-row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:flex-start}
+.mv-row:first-of-type{border-top:0}
+.mv-lb{flex:none;width:38px;font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.5px;padding-top:3px;border-left:2px solid var(--gold);padding-left:8px}
+.mv-tx{flex:1;min-width:0;font-size:13.5px;line-height:1.75;color:var(--tx)}
 .mv-scn{margin-bottom:12px}
 .mv-sh{display:flex;align-items:center;gap:8px;font-size:13px}
 .mv-st{font-size:11.5px;padding:2px 8px;border-radius:8px;border:1px solid var(--line)}
@@ -314,6 +326,20 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wg-pe{flex:none;opacity:.6}
 .wg-gate{margin:8px 0}
 .wg-gate b{font-size:13px}
+/* 盘面六层: 手机端不套小方框, 改细线分行(少一层嵌套) */
+@media (max-width:520px){
+  .pm-grid{grid-template-columns:1fr;gap:0}
+  .pm-row{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 2px}
+  .pm-row:first-child{border-top:0;padding-top:2px}
+  .pm-k{color:var(--gold);opacity:.95;letter-spacing:.12em}
+}
+/* SDM 驱动长文: 手机端默认折两行, 点块展开(桌面端不折, 无按钮) */
+.sdm-more{display:none}
+@media (max-width:520px){
+  .sdm-why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sdm-why.open{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .sdm-more{display:block;font-size:11px;color:var(--gold);margin-top:3px;letter-spacing:.3px}
+}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -591,6 +617,7 @@ function isOwner(){return authed&&DBUSER&&String(DBUSER.email||'').toLowerCase()
    返回当前用户 未平仓 的持仓代码集合(手动自选 MYH + 自己的真实持仓 auto_holdings)。
    owner 返回 null 表示"展示全部"(owner 的破晓/燎原信号都是他体系的)。 */
 function myOpenCodes(){const s=new Set();(AUTOH||[]).forEach(h=>{if((h.shares||0)>0&&!h.sell_price)s.add(String(h.code).slice(-6))});(MYH||[]).forEach(h=>{if(!h.sell_price)s.add(String(h.code).slice(-6))});return s}
+function descNote(k){const t=stratDesc(k);return '<details class="dsc"><summary>ⓘ '+k+' 口径</summary><div class="dsc-b">'+t+'</div></details>'}
 function stratDesc(k){const m={'指星':'主仓中长期 · 全市场尖峰模型打分选股,叠加板块/支撑加分 · 过顶卖、反弹接回 · 持有周~数月,止损约-10%','燎原':'长期低频 · 沪深主板浓缩池,动量+资金启动 · 约持30天,5份滚动 · 硬扛不设止损','破晓':'隔日超短 · T尾盘买入、T1开盘卖出 · 冲高+1%止盈、-0.5%回撤卖 · 低迷场景空仓','打新':'新股申购 · 主板/创业板/科创板打新 · 中签上市后卖出','ETF':'主题方向 · 按板块强弱信号选ETF,仅供方向参考'};return m[k]||''}
 /* -- 自选股跟踪(每用户) -- */
 /* 折叠开关: 点击切换下一个兄弟容器显隐 */
@@ -600,7 +627,7 @@ function toggleList(btn){
   if(!box)return;
   const open=box.style.display!=='none';
   box.style.display=open?'none':'block';
-  btn.textContent=(open?'▸ ':'▾ ')+btn.getAttribute('data-t');
+  btn.textContent=(open?'▶ ':'▼ ')+btn.getAttribute('data-t');
 }
 function renderWatch(d){
   const b=$('watchBody');b.innerHTML='';
@@ -613,7 +640,7 @@ function renderWatch(d){
     if(aopen.length||aclosed.length){
       aopen.forEach(h=>renderAutoH(b,d,h));
       if(aclosed.length){
-        b.appendChild(el('div','',`<button class="btn ghost" style="margin:6px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="已平仓/清零 ${aclosed.length} 只">▸ 已平仓/清零 ${aclosed.length} 只</button>`));
+        b.appendChild(el('div','',`<button class="btn ghost" style="margin:6px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="已平仓/清零 ${aclosed.length} 只">▶ 已平仓/清零 ${aclosed.length} 只</button>`));
         const box=el('div','');box.style.display='none';
         aclosed.forEach(h=>renderAutoH(box,d,h,true));
         b.appendChild(box);
@@ -672,7 +699,7 @@ function renderWatch(d){
   }
   /* 已平仓·复盘(可折叠) */
   if(closed.length){
-    b.appendChild(el('div','',`<button class="btn ghost" style="margin:4px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 复盘 (${closed.length})">▸ 🏁 已平仓 · 复盘 (${closed.length})</button>`));
+    b.appendChild(el('div','',`<button class="btn ghost" style="margin:4px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 复盘 (${closed.length})">▶ 🏁 已平仓 · 复盘 (${closed.length})</button>`));
     const box=el('div','');box.style.display='none';
     closed.forEach(h=>{
       const pnl=(h.cost&&h.sell_price)?((h.sell_price-h.cost)/h.cost*100):null;
@@ -803,7 +830,7 @@ function renderSdmTree(container){
   container.appendChild(el('div','study-note','板块 SDM · <b>一级→二级→三级</b> 全量平铺 · 按 <b>上行→对峙→下行→其他</b> 分组 · 点块标题可收起 · 上方可筛选',0));
   const ctrl=el('div','');ctrl.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;align-items:center';
   [0,1,2,3].forEach(g=>{const[lab,tk,col]=TCAT[g];const n=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g).length;const bb=el('button','btn ghost',`<span style="color:${col}">●</span> ${lab} <span style="opacity:.6">${n}</span>`);bb.style.cssText='font-size:12px;padding:5px 10px';bb.onclick=()=>{bb._o=!bb._o;const bx=container.querySelector('[data-g=\"'+g+'\"]');foldBox(bx,!bb._o);bb.style.opacity=bb._o?.5:1};ctrl.appendChild(bb)});
-  const allBtn=el('button','btn ghost','全部 收起▾');allBtn._o=true;allBtn.style.cssText='font-size:12px;padding:5px 10px;margin-left:auto';allBtn.onclick=()=>{allBtn._o=!allBtn._o;allBtn.textContent=allBtn._o?'全部 收起▾':'全部 展开▸';container.querySelectorAll('[data-g]').forEach(bx=>foldBox(bx,allBtn._o))};ctrl.appendChild(allBtn);container.appendChild(ctrl);
+  const allBtn=el('button','btn ghost','全部 收起▼');allBtn._o=true;allBtn.style.cssText='font-size:12px;padding:5px 10px;margin-left:auto';allBtn.onclick=()=>{allBtn._o=!allBtn._o;allBtn.textContent=allBtn._o?'全部 收起▼':'全部 展开▶';container.querySelectorAll('[data-g]').forEach(bx=>foldBox(bx,allBtn._o))};ctrl.appendChild(allBtn);container.appendChild(ctrl);
   const wrap=el('div','');
   [0,1,2,3].forEach(g=>{
     const grp=l1.filter(x=>(TORD[x.t]!=null?TORD[x.t]:3)===g);if(!grp.length)return;
@@ -813,7 +840,8 @@ function renderSdmTree(container){
     const box=el('div','');box.setAttribute('data-g',g);box.style.display='block';
     grp.forEach(n1=>{
       const k2=kidsOf(n1.s);
-      const h1=el('div','sitem',`<div class="top"><span class="nm" style="color:${clsColor(n1.s)}">${n1.s}</span>${n1.t&&n1.t!=='other'?`<span class="tag ${tk}">${lab}</span>`:''}<span class="pill">二级 ${k2.length}</span></div>${n1.d?`<div class="why">${String(n1.d)}</div>`:''}`);h1.style.cssText='background:rgba(255,255,255,.04);border-left:3px solid '+col+';margin:7px 0 2px;padding:4px 8px;border-radius:4px';
+      const h1=el('div','sitem',`<div class="top"><span class="nm" style="color:${clsColor(n1.s)}">${n1.s}</span>${n1.t&&n1.t!=='other'?`<span class="tag ${tk}">${lab}</span>`:''}<span class="pill">二级 ${k2.length}</span></div>${n1.d?`<div class="why sdm-why">${String(n1.d)}</div><div class="sdm-more">展开 ▼</div>`:''}`);h1.style.cssText='background:rgba(255,255,255,.04);border-left:3px solid '+col+';margin:7px 0 2px;padding:4px 8px;border-radius:4px';
+      if(n1.d){const _w=h1.querySelector('.sdm-why'),_m=h1.querySelector('.sdm-more');h1.style.cursor='pointer';h1.onclick=()=>{const o=_w.classList.toggle('open');_m.textContent=o?'收起 ▲':'展开 ▼'}}
       box.appendChild(h1);
       const b2=el('div','');b2.style.cssText='margin:1px 0 4px 12px';
       k2.forEach(n2=>{
@@ -1041,14 +1069,14 @@ function renderStrategies(d, body){
   const z=d.zhixing||{};
   const zsim=(z.buy||[]).concat(z.sell||[],z.hold||[]).some(e=>e.is_sim);
   body.appendChild(el('div','tier','1 指星 · '+(zsim?'模拟盘(指星磨合)':'主仓中长期')+(d._meta&&d._meta.zhixing?(' · 🕐 '+fmtTS(d._meta.zhixing)):''),0));
-  body.appendChild(el('div','study-note',stratDesc('指星'),0));
+  body.appendChild(el('div','',descNote('指星'),0));
   const c1=el('div','card');
   if(!(z.buy||[]).length){c1.appendChild(el('div','study-note',z.summary?('今日无新买入信号 · '+z.summary):'当日指星推荐未生成。',0))}
   if(z.buy&&z.buy.length){c1.appendChild(el('div','tier',(zsim?'🟢 模拟盘·推荐买入':'🟢 推荐买入'),0));z.buy.forEach(it=>{const h='<div class="top"><span class="nm">'+(NM(it.name,it.code))+'</span>'+bp(it.code)+'<span class="tag ok">'+(it.is_sim?'模拟盘买入':'买入')+'</span><span class="pill" style="color:var(--gold);font-weight:700" title="战法归属·来自指星引擎">指星</span>'+minibtn(it.code,it.name,0,'指星')+'</div><div class="why">'+(it.verdict||it.trigger||'')+'</div>';c1.appendChild(el('div','sitem',h))})}
   body.appendChild(c1);
   /* -- 燎原(长期低频) -- */
   body.appendChild(el('div','tier','2 燎原 · 长期低频(30天)'+(d._meta&&d._meta.liaoyuan?(' · 🕐 '+fmtTS(d._meta.liaoyuan)):''),0));
-  body.appendChild(el('div','study-note',stratDesc('燎原'),0));
+  body.appendChild(el('div','',descNote('燎原'),0));
   const c2=el('div','card');
   const ly=d.liaoyuan||{};
   if(ly.buy_signal){
@@ -1069,7 +1097,7 @@ function renderStrategies(d, body){
   body.appendChild(c2);
   /* -- 破晓(隔日超短) -- */
   body.appendChild(el('div','tier','3 破晓 · 隔日超短(买尾盘→卖T+1)'+(d._meta&&d._meta.poxiao?(' · 🕐 '+fmtTS(d._meta.poxiao)):''),0));
-  body.appendChild(el('div','study-note',stratDesc('破晓'),0));
+  body.appendChild(el('div','',descNote('破晓'),0));
   const c3=el('div','card');
   const px=d.poxiao||{};
   if(px.scene)c3.appendChild(el('div','banner info','场景门控:'+px.scene+(px.strategy?(' · '+px.strategy):''),0));
@@ -1082,7 +1110,7 @@ function renderStrategies(d, body){
   body.appendChild(c3);
   /* -- 打新 -- */
   body.appendChild(el('div','tier','4 打新 · 新股申购'+(d._meta&&d._meta.daxin?(' · 🕐 '+fmtTS(d._meta.daxin)):''),0));
-  body.appendChild(el('div','study-note',stratDesc('打新'),0));
+  body.appendChild(el('div','',descNote('打新'),0));
   const c4=el('div','card');
   const dx=d.daxin||{};
   let any=false;
@@ -1093,7 +1121,7 @@ function renderStrategies(d, body){
   body.appendChild(c4);
   /* -- ETF 主题方向(独立, 不挂指星下) -- */
   body.appendChild(el('div','tier','5 ETF 主题方向'+(d._meta&&d._meta.zhixing?(' · 🕐 '+fmtTS(d._meta.zhixing)):''),0));
-  body.appendChild(el('div','study-note',stratDesc('ETF'),0));
+  body.appendChild(el('div','',descNote('ETF'),0));
   const ce=el('div','card');
   if(z.theme_etf&&(z.theme_etf['强板块']||z.theme_etf['弱板块'])){
     const t=z.theme_etf;
@@ -1165,7 +1193,7 @@ function renderSystemReview(body,d){
   (ly.buy_rank_top5||[]).forEach(r=>collate('燎原',r.code,r.name,r.price,(c6(r.code)===sigC)?'买入信号':'池'));
   if(ly.buy_signal&&sigC&&!(ly.buy_rank_top5||[]).some(r=>c6(r.code)===sigC))collate('燎原',sigC,ly.buy_signal.name,ly.buy_signal.price,'买入信号');
   ((d.poxiao||{}).recs||[]).forEach(r=>collate('破晓',r.code,r.name,r.price,r.tag||''));
-  body.appendChild(el('div','',`<button class="btn ghost" style="margin:10px 0 4px;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="📈 体系推荐复盘(四战法) · ${rows.length} 条">▸ 📈 体系推荐复盘(四战法) · ${rows.length} 条</button>`));
+  body.appendChild(el('div','',`<button class="btn ghost" style="margin:10px 0 4px;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="📈 体系推荐复盘(四战法) · ${rows.length} 条">▶ 📈 体系推荐复盘(四战法) · ${rows.length} 条</button>`));
   const bx=el('div','');bx.style.display='none';
   if(rows.length){
     const tb=el('table','',`<tr><th>战法</th><th>推荐日期</th><th>标的</th><th>推荐价</th><th>当日价</th><th>收益</th></tr>`);
@@ -1199,7 +1227,7 @@ function renderReviewSnap(d,body,snap){
   body.appendChild(sectH3('📌 持仓中 · 浮盈浮亏 + 今日L1 ('+open.length+')', d, 'watch'));
   if(open.length){const card=el('div','card');open.forEach(o=>card.appendChild(el('div','sitem',`<div class="top"><span class="nm">${NM(o.name,o.code)}</span>${bp(o.code)}<span class="board">${o.strat||'自选'}</span><span class="pill" style="font-size:10px;color:var(--dim)">${o.kind||'🎒自选'}</span>${o.cost?('<span class="pill">买 '+(+o.cost).toFixed(2)+'</span>'):''}${o.shares?('<span class="pill">'+o.shares+'股</span>'):''}${o.cur?('<span class="pill">现价 '+o.cur+'</span>'):''}${o.pnl_pct!=null?('<span class="pill '+(o.pnl_pct>=0?'ok':'bad')+'">'+fmtp(o.pnl_pct)+'</span>'):''}<span class="pill" style="font-size:10px;color:var(--dim)">${o.pnl_amt>=0?'+':''}${(o.pnl_amt).toFixed(0)}元</span></div>${o.sdm?('<div class="why">🧭 走势(SDM)：'+o.sdm+'</div>'):''}${(o.action||o.reason)?('<div class="why">💡 '+((o.action?('['+o.action+'] '):''))+((o.reason||'').slice(0,120))+'</div>'):''}`)));body.appendChild(card)}
   else body.appendChild(el('div','study-note','当日无持仓。去「🎒自选」登记。',0));
-  if(closed.length){body.appendChild(el('div','',`<button class="btn ghost" style="margin:8px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 兑现复盘 (${closed.length})">▸ 🏁 已平仓 · 兑现复盘 (${closed.length})</button>`));const cx=el('div','card');cx.style.display='none';closed.forEach(h=>renderReviewClosed(cx,d,h));body.appendChild(cx)}
+  if(closed.length){body.appendChild(el('div','',`<button class="btn ghost" style="margin:8px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 兑现复盘 (${closed.length})">▶ 🏁 已平仓 · 兑现复盘 (${closed.length})</button>`));const cx=el('div','card');cx.style.display='none';closed.forEach(h=>renderReviewClosed(cx,d,h));body.appendChild(cx)}
 }
 function renderReviewLive(d,body){
   const {open,closed}=myReviewItems(d);
@@ -1211,11 +1239,11 @@ function renderReviewLive(d,body){
   body.appendChild(sectH3('📌 持仓中 · 浮盈浮亏 + 今日L1 ('+open.length+')', d, 'watch'));
   if(open.length){const card=el('div','card');open.forEach(x=>renderReviewOpen(card,d,x));body.appendChild(card)}
   else body.appendChild(el('div','study-note','持仓中无未平仓。去「🎒自选」登记你的持仓。',0));
-  if(closed.length){body.appendChild(el('div','',`<button class="btn ghost" style="margin:8px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 兑现复盘 (${closed.length})">▸ 🏁 已平仓 · 兑现复盘 (${closed.length})</button>`));const cx=el('div','card');cx.style.display='none';closed.forEach(x=>renderReviewClosed(cx,d,x.h));body.appendChild(cx)}
+  if(closed.length){body.appendChild(el('div','',`<button class="btn ghost" style="margin:8px 0;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="🏁 已平仓 · 兑现复盘 (${closed.length})">▶ 🏁 已平仓 · 兑现复盘 (${closed.length})</button>`));const cx=el('div','card');cx.style.display='none';closed.forEach(x=>renderReviewClosed(cx,d,x.h));body.appendChild(cx)}
 }
 function renderOwnerHistory(body){
   if(!(OWNERREV&&OWNERREV.length))return;
-  body.appendChild(el('div','',`<button class="btn ghost" style="margin:12px 0 4px;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="📜 历史深度复盘 (${OWNERREV.length})">▸ 📜 历史深度复盘 (${OWNERREV.length})</button>`));
+  body.appendChild(el('div','',`<button class="btn ghost" style="margin:12px 0 4px;font-size:11px;padding:4px 10px" onclick="toggleList(this)" data-t="📜 历史深度复盘 (${OWNERREV.length})">▶ 📜 历史深度复盘 (${OWNERREV.length})</button>`));
   const bx=el('div','card');bx.style.display='none';
   OWNERREV.slice().reverse().forEach(ov=>{const wrap=el('div','sitem',`<div class="top"><span class="nm">${ov.date||ov.title||'-'}</span>${ov.title?('<span class="why" style="display:inline;margin-left:8px;color:var(--dim)">'+ov.title+'</span>'):''}<span class="pill" style="font-size:10px;cursor:pointer">摘要</span></div>`);const sm=el('div','why');sm.style.display='none';sm.textContent=ov.summary||'';const p=wrap.querySelector('.pill');if(p)p.onclick=()=>{const op=sm.style.display!=='none';sm.style.display=op?'none':'block'};wrap.appendChild(sm);bx.appendChild(wrap)});
   body.appendChild(bx);
@@ -1299,7 +1327,11 @@ function paintMarket(b){
   // 结论卡
   const c0=el('div','card');
   c0.appendChild(el('div','','<div class="mv-top"><span class="mv-stance '+stc+'">'+(d.stance||'中性')+'</span><span class="mv-date">数据日 '+d.data_date+' · '+d.week+'</span>'+(d.notes_auto?'<span class="mv-date" style="color:var(--gold)">观点为自动兜底(手写观点已过期)</span>':(d.notes_stale_days!=null?('<span class="mv-date">观点写于 '+d.notes_as_of+'（'+d.notes_stale_days+'天前）</span>'):''))+'</div><div class="mv-head">'+(d.headline||'')+'</div>',0));
-  (d.thesis||[]).forEach(t=>c0.appendChild(el('div','why mv-th',t)));
+  (d.thesis||[]).forEach(t=>{
+    const m=/^([^：:]{1,6})[：:](.+)$/.exec(String(t).trim());
+    if(m)c0.appendChild(el('div','mv-row','<span class="mv-lb">'+m[1]+'</span><div class="mv-tx">'+m[2]+'</div>'),0);
+    else c0.appendChild(el('div','why mv-th',t));
+  });
   b.appendChild(c0);
   // 情景概率
   if((d.scenarios||[]).length){
@@ -2082,6 +2114,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.42','12-19','可读性: ①市场研判论点按「盘面/波动/外部」拆行(金色标签+细线分隔, 不再一大坨) ②推荐池五处战法口径说明收成「ⓘ 口径」可展开胶囊(默认收起, 手机端一屏能看到更多) ③SDM 驱动长文手机端折两行+点块展开, 桌面不折 ④复盘「盘面解读」六层在手机端去小方框改细线分行 ⑤修 ▾▸▴ 三个箭头字符在部分字体下变豆腐块(改 ▼▶▲)'],
     ['v1.0.41','12-19','信息架构: 「🎯 我的操作建议」提到今日页最上面(手机端不用滑过环境/破晓/燎原/打新才看到结论), 今日环境降为背景说明; 逐股L1提示并入建议卡内'],
     ['v1.0.40','12-19','视觉升级 v2: 报头加双细线刊头(金线段+细线) · 卡片圆角18+两层阴影 · 内层条目去边框改底色层次 · KPI 数字 15→17px 标签缩到10.5 · 表格表头加粗线+斑马行 · 手机端报头收成一行(副标题省略)+KPI 横滑加右侧渐隐吸附+「更多」改单行横滑 · 桌面主区 1180→1038(行宽过长的可读性问题)'],
     ['v1.0.39','12-19','电脑版适配(≥1180px): 左栏 206px 竖排导航(主 7 页 + 更多 8 项, 整块 sticky), 右侧主区放宽到 ~1180px; 窄屏/平板(<1180)完全回退原单列(手机零改动)。做法: 两个 nav 包一层 .navcol(手机 display:contents), .wrap 桌面改 grid'],
