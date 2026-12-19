@@ -328,6 +328,21 @@ html{color-scheme:light dark}
 [data-theme="light"] h1{background:linear-gradient(120deg,#1b2136,#7a4a12 55%,#c07d18)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
 [data-theme="light"] h1 small{-webkit-text-fill-color:#4a5470!important;color:#4a5470!important}
 </style>
+<style id="desktop-adapt">
+.navcol{display:contents}
+/* 电脑版适配 (2026-12-19 Frank「需要手机版和电脑版的自适应」): ≥1180px 左侧竖向导航 + 右侧宽主区 */
+@media (min-width:1180px){
+  .wrap{max-width:1440px;padding:22px 30px 120px;display:grid;grid-template-columns:206px minmax(0,1fr);column-gap:26px;align-items:start}
+  .topbar{grid-column:1/-1;margin-bottom:16px}
+  .navcol{display:flex;flex-direction:column;gap:10px;grid-column:1;grid-row:2;position:sticky;top:14px}
+  .nav-tab{position:static;flex-direction:column;overflow:visible;margin-bottom:0;padding:6px}
+  .nav-tab button{flex:none;text-align:left;padding:10px 12px;font-size:14px}
+  .nav-more{flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px;background:var(--s5);border:1px solid var(--line);border-radius:14px}
+  .nav-more .nm-lbl{padding:2px 8px 6px}
+  .nav-more button{text-align:left;border-radius:10px;font-size:12.5px;padding:7px 10px}
+  .wrap>div[id^="tab-"]{grid-column:2;grid-row:2;min-width:0}
+}
+</style>
 </head>
 <body>
 <div id="scrollbar"></div>
@@ -337,7 +352,8 @@ html{color-scheme:light dark}
     <h1>语之策略<small>A股每日 · 场景预测 / SDM三级板块 / 四战法推荐 / 操作建议 / 快速复盘</small></h1>
     <div class="row"><button class="btn ghost" id="themeBtn" title="主题">🌓</button><button class="btn ghost acct-btn" id="acctBtn">🔐 登录</button></div>
   </div>
-  <nav class="nav-tab" id="navTabs">
+  <div class="navcol" id="navCol">
+<nav class="nav-tab" id="navTabs">
     <button data-tab="today">📅 今日</button>
     <button data-tab="market">🌏 市场研判</button>
     <button data-tab="strategy">🎯 推荐池</button>
@@ -357,6 +373,7 @@ html{color-scheme:light dark}
     <button data-tab="feedback">💬 建议</button>
     <button data-tab="about">ⓘ 关于</button>
   </nav>
+</div>
 
   <div id="tab-today" class="hidden"><div id="envBody"></div></div>
   <div id="tab-market" class="hidden"><div id="marketBody"></div></div>
