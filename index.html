@@ -67,7 +67,7 @@ h3{font-size:15px;margin:8px 0 11px;padding-left:11px;border-left:3px solid var(
 .banner.warn{border:1px solid rgba(239,71,111,.4);background:rgba(239,71,111,.10);color:#ff9db4}
 .banner.info{border:1px solid rgba(90,169,230,.4);background:rgba(90,169,230,.10);color:#a7d3f7}
 .banner.wait{border:1px solid rgba(244,162,97,.4);background:rgba(244,162,97,.10);color:var(--gold)}
-.pill{font-size:11px;border-radius:6px;padding:2px 7px;background:rgba(154,160,195,.12);color:var(--dim)}
+.pill{font-size:11px;border-radius:7px;padding:3px 8px;background:rgba(154,160,195,.12);color:var(--dim);letter-spacing:.01em;white-space:nowrap}
 .slotb{display:inline-block;width:11px;height:11px;border-radius:3px;background:rgba(154,160,195,.16);border:1px solid rgba(154,160,195,.3);margin-left:2px;vertical-align:middle}
 .slotb.on{background:#ffc24b;border-color:#ffc24b}
 .slotgrid{display:flex;flex-direction:column;gap:7px;margin-top:4px}
@@ -83,6 +83,9 @@ h3{font-size:15px;margin:8px 0 11px;padding-left:11px;border-left:3px solid var(
 .pill.v{background:rgba(239,71,111,.16);color:#ff9db4}
 .pill.s{background:rgba(46,196,182,.16);color:var(--ok)}
 .pill.w{background:rgba(244,162,97,.16);color:var(--gold)}
+[data-theme="light"] .pill.v{color:oklch(.55 .16 20);background:oklch(.62 .17 20/.12)}
+[data-theme="light"] .pill.s{color:oklch(.55 .10 165);background:oklch(.62 .11 165/.12)}
+[data-theme="light"] .pill.w{color:oklch(.58 .12 70);background:oklch(.70 .13 70/.14)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{font-variant-numeric:tabular-nums}
 th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}
@@ -111,7 +114,9 @@ select{background:var(--card);color:var(--txt);border:1px solid var(--line);bord
 .fld{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 8px;font-size:12px;outline:none;box-sizing:border-box}
 .fld:focus{border-color:rgba(255,194,75,.5)}
 .lockpad{text-align:center;padding:22px 12px}
-.vlog{margin:10px 0 2px;padding-left:14px;border-left:2px solid var(--line)}
+.vlog{margin:10px 0 2px;padding-left:15px;border-left:2px solid var(--line)}
+.vlog .vrow{position:relative}
+.vlog .vrow::before{content:"";position:absolute;left:-20px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--line2);box-shadow:0 0 0 2px var(--bg)}
 .vrow{display:flex;gap:8px;margin:12px 0;align-items:flex-start}
 .vbadge{flex:none;font-size:11px;font-weight:700;color:var(--gold);border:1px solid rgba(255,194,75,.4);border-radius:8px;padding:2px 7px;background:rgba(255,194,75,.08);min-width:44px;text-align:center}
 .vdate{flex:none;font-size:11px;color:var(--dim);padding-top:3px;width:34px}
