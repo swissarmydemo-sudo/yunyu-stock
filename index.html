@@ -12,21 +12,24 @@
      登录: 与「语之境界」同套 Supabase 账号; 自选 stock_holdings 云端独立
      Tab: 今日/推荐池/自选/(板块SDM独立)/历史/复盘/关于
 ================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#f2a25c;--gold2:#ffc76e;--bg:#0d1020;--bg2:#141936;--card:#1a2038;--card2:#1e2542;--line:#2b3357;--line2:#3a446e;--txt:#edf0fb;--dim:#9aa3c7;--ok:#37d7c6;--bad:#f0567e;--accent:#6fb3f0;--shadow:0 14px 40px rgba(0,0,0,.35)}
+:root{--gold:#f0a95e;--gold2:#ffc978;--bg:#0d1020;--bg2:#141936;--card:#1a2038;--card2:#1e2542;--line:#2b3357;--line2:#3a446e;--txt:#edf0fb;--dim:#9aa3c7;--ok:#37d7c6;--bad:#f0567e;--accent:#6fb3f0;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.28)}
+:root{--gold:oklch(.80 .13 72);--gold2:oklch(.86 .12 78);--bg:oklch(.155 .022 268);--bg2:oklch(.19 .026 268);--card:oklch(.215 .026 268);--card2:oklch(.245 .028 268);--line:oklch(.32 .03 268);--line2:oklch(.38 .032 268);--txt:oklch(.96 .008 268);--dim:oklch(.70 .02 268);--ok:oklch(.72 .11 165);--bad:oklch(.68 .16 20);--accent:oklch(.72 .10 240);--shadow:0 1px 2px oklch(.1 0 0/.4),0 10px 28px oklch(.08 0 0/.28)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{background:radial-gradient(1300px 760px at 18% -12%,#20294d 0%,#12172e 46%,#0b0e1e 100%);color:var(--txt);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:radial-gradient(900px 560px at 16% -14%,oklch(.26 .045 268) 0%,oklch(.175 .024 268) 52%,oklch(.145 .022 268) 100%);color:var(--txt);font-family:Inter,"PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .wrap{max-width:1060px;margin:0 auto;padding:18px 16px 140px}
 h1{font-size:23px;letter-spacing:.5px;line-height:1.25;background:linear-gradient(120deg,#fff,#ffe3b8 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
 h1 small{color:var(--dim);font-weight:400;letter-spacing:.2px;font-size:12px;display:block;margin-top:5px;-webkit-text-fill-color:var(--dim)}
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.card{background:linear-gradient(180deg,var(--s1),var(--s2));border:1px solid var(--line);border-top:1px solid var(--line2);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 12px 34px rgba(0,0,0,.32);backdrop-filter:blur(12px);position:relative;transition:box-shadow .2s,border-color .2s}
-.card:hover{border-color:var(--line2);box-shadow:0 16px 44px rgba(0,0,0,.40)}
-.btn{border:1px solid var(--line);background:var(--s3);color:var(--txt);border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px;transition:.16s;font-weight:500}
+.card{background:linear-gradient(180deg,var(--s1),var(--s2));border:1px solid var(--line);border-top:1px solid var(--line2);border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:var(--shadow);position:relative;transition:box-shadow .16s ease-out,border-color .16s ease-out,transform .16s ease-out}
+.card:hover{border-color:var(--line2);box-shadow:0 2px 4px oklch(.1 0 0/.45),0 14px 34px oklch(.08 0 0/.34);transform:translateY(-1px)}
+.btn{border:1px solid var(--line);background:var(--s3);color:var(--txt);border-radius:10px;padding:9px 15px;cursor:pointer;font-size:13.5px;transition:transform .16s ease-out,border-color .16s,background .16s;font-weight:500}
 .btn:hover{border-color:var(--line2);background:var(--s4);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
+.btn:active{transform:scale(.97)}
 .btn.gold{background:linear-gradient(150deg,#f0a25c,#df7f28);border-color:#ffc98a;color:#241403;font-weight:700;box-shadow:0 7px 20px rgba(223,127,40,.38)}
 .btn.gold:hover{filter:brightness(1.06)}
 .btn.ghost{color:var(--dim)}
@@ -34,7 +37,7 @@ h1 small{color:var(--dim);font-weight:400;letter-spacing:.2px;font-size:12px;dis
 .nav-tab{position:sticky;top:0;z-index:30;display:flex;gap:5px;margin-bottom:16px;background:var(--s5);border:1px solid var(--line);border-radius:16px;padding:6px;backdrop-filter:blur(14px);overflow-x:auto;box-shadow:0 8px 26px rgba(0,0,0,.28)}
 .nav-tab button{flex:1;white-space:nowrap;border:0;background:transparent;color:var(--dim);padding:9px 11px;border-radius:11px;cursor:pointer;font-size:13.5px;transition:.15s}
 .nav-tab button:hover{color:var(--txt);background:rgba(90,169,230,.08)}
-.nav-tab button.on{background:linear-gradient(150deg,rgba(244,162,97,.26),rgba(244,162,97,.10));color:var(--gold2);font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,199,110,.28)}
+.nav-tab button.on{background:oklch(.80 .13 72/.14);color:var(--gold);font-weight:650;box-shadow:inset 0 0 0 1px oklch(.80 .13 72/.30)}
 .hidden{display:none}
 .scene-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .scene-tag{font-size:15px;font-weight:800;color:#ffe1ae;border:1px solid rgba(255,199,110,.5);background:linear-gradient(150deg,rgba(255,199,110,.22),rgba(244,162,97,.08));border-radius:13px;padding:8px 14px;box-shadow:0 4px 14px rgba(244,162,97,.14)}
@@ -78,6 +81,7 @@ h3{font-size:15px;margin:8px 0 11px;padding-left:11px;border-left:3px solid var(
 .pill.s{background:rgba(46,196,182,.16);color:var(--ok)}
 .pill.w{background:rgba(244,162,97,.16);color:var(--gold)}
 table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{font-variant-numeric:tabular-nums}
 th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.5px}
 td .up{color:var(--bad);font-weight:700}
@@ -160,8 +164,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
-:root{--s1:rgba(31,38,70,.72);--s2:rgba(24,30,55,.58);--s3:rgba(22,28,56,.66);--s4:rgba(30,38,74,.8);--s5:rgba(14,18,36,.82);--s6:rgba(15,18,32,.5);--s7:rgba(27,33,62,.5);--s8:rgba(33,41,76,.55);--s9:rgba(28,34,64,.96);--s10:rgba(20,25,50,.5);--s11:rgba(34,42,78,.97);--s12:rgba(24,30,55,.97);}
-[data-theme="light"]{--bg:#f3f5fb;--bg2:#e9edf6;--card:#ffffff;--card2:#fbfcff;--line:#d8ddf0;--line2:#c2cbe6;--txt:#1b2136;--dim:#5b6887;--ok:#12a193;--bad:#e0466e;--accent:#2f7fe0;--gold:#d8892a;--s1:rgba(255,255,255,.87);--s2:rgba(255,255,255,.87);--s3:rgba(255,255,255,.87);--s4:rgba(255,255,255,.87);--s5:rgba(255,255,255,.95);--s6:rgba(255,255,255,.74);--s7:rgba(255,255,255,.74);--s8:rgba(255,255,255,.87);--s9:rgba(255,255,255,.95);--s10:rgba(255,255,255,.74);--s11:rgba(255,255,255,.95);--s12:rgba(255,255,255,.95);}
+:root{--s1:rgba(31,38,70,.72);--s2:rgba(24,30,55,.58);--s3:rgba(22,28,56,.66);--s4:rgba(30,38,74,.8);--s5:rgba(14,18,36,.84);--s6:rgba(15,18,32,.5);--s7:rgba(27,33,62,.52);--s8:rgba(33,41,76,.55);--s9:rgba(28,34,64,.96);--s10:rgba(20,25,50,.5);--s11:rgba(34,42,78,.97);--s12:rgba(24,30,55,.97)}
+:root{--s1:oklch(.225 .028 268/.72);--s2:oklch(.205 .026 268/.58);--s3:oklch(.20 .026 268/.66);--s4:oklch(.245 .028 268/.80);--s5:oklch(.175 .024 268/.84);--s6:oklch(.17 .022 268/.50);--s7:oklch(.215 .026 268/.52);--s8:oklch(.25 .028 268/.55);--s9:oklch(.225 .026 268/.96);--s10:oklch(.19 .024 268/.50);--s11:oklch(.25 .028 268/.97);--s12:oklch(.205 .026 268/.97);}
+[data-theme="light"]{--bg:oklch(.972 .006 265);--bg2:oklch(.945 .010 265);--card:#ffffff;--card2:oklch(.988 .004 265);--line:oklch(.905 .014 265);--line2:oklch(.855 .018 265);--txt:oklch(.24 .02 265);--dim:oklch(.52 .02 265);--ok:oklch(.62 .11 165);--bad:oklch(.62 .17 20);--accent:oklch(.62 .14 250);--gold:oklch(.70 .13 70);--gold2:oklch(.76 .13 76);--s1:rgba(255,255,255,.87);--s2:rgba(255,255,255,.87);--s3:rgba(255,255,255,.87);--s4:rgba(255,255,255,.87);--s5:rgba(255,255,255,.95);--s6:rgba(255,255,255,.74);--s7:rgba(255,255,255,.74);--s8:rgba(255,255,255,.87);--s9:rgba(255,255,255,.95);--s10:rgba(255,255,255,.74);--s11:rgba(255,255,255,.95);--s12:rgba(255,255,255,.95)}
 [data-theme="light"] body{background:radial-gradient(1300px 760px at 18% -12%,#ffffff 0%,#e9edf6 55%,#dfe5f2 100%) !important}
 [data-theme="light"] .card{background:rgba(255,255,255,.9) !important;box-shadow:0 8px 24px rgba(28,32,60,.10)!important}
 [data-theme="light"] .card:hover{box-shadow:0 12px 30px rgba(28,32,60,.14)!important}
