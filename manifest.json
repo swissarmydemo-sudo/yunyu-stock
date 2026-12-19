@@ -1,0 +1,15 @@
+{
+  "name": "语之策略 · A股每日战法",
+  "short_name": "语之策略",
+  "description": "A股每日场景预测 / SDM 三级板块 / 四战法推荐池 / 持仓操作建议 / 快速复盘",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1020",
+  "theme_color": "#0d1020",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
