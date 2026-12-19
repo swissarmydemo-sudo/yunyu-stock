@@ -1726,16 +1726,23 @@ async function renderCheckup(){
   let sc=CHKQ; if(!sc){try{const r=await fetch('advice_score.json',{cache:'no-store'});if(r.ok){sc=await r.json();CHKQ=sc}}catch(e){}}
   if(sc){
     const cell=v=>v?`${v.win}% <span style="color:var(--dim)">/ ${v.avg>=0?'+':''}${v.avg}%</span>`:'—';
-    const order=['指星','燎原','燎原·前2','燎原·后3','破晓'];
-    let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">'+sc.window.from.slice(5)+'~'+sc.window.to.slice(5)+' · 胜率 / 平均收益</span></h3>';
+    const mkline=mk=>mk?`<div style="font-size:11px;color:var(--dim)">同期大盘 T+1 ${mk.t1==null?'—':(mk.t1>=0?'+':'')+mk.t1+'%'} · T+5 ${mk.t5==null?'—':(mk.t5>=0?'+':'')+mk.t5+'%'} · T+20 ${mk.t20==null?'—':(mk.t20>=0?'+':'')+mk.t20+'%'}</div>`:'';
+    let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">按版本分段 · 胜率 / 平均收益</span></h3>';
+    const segs=sc.segs||[];
+    const order=['指星','燎原','破晓'];
     t+='<div class="sc-kv">';
-    order.forEach(k=>{const v=sc.by&&sc.by[k]; if(!v||!v.n)return;
-      const mk=(sc.mkt||{})[k];
-      t+=`<div><b>${k}</b> · ${v.n}条<br><span style="color:var(--dim)">T+1</span> ${cell(v.t1)} · <span style="color:var(--dim)">T+5</span> ${cell(v.t5)} · <span style="color:var(--dim)">T+20</span> ${cell(v.t20)}`+
-        (k==='破晓'?`<br><span style="color:var(--dim)">T+1开盘卖</span> ${cell(v.o1)}`:'')+
-        (mk?`<br><span style="color:var(--dim);font-size:11px">同期大盘 T+1 ${mk.t1==null?'—':(mk.t1>=0?'+':'')+mk.t1+'%'} · T+5 ${mk.t5==null?'—':(mk.t5>=0?'+':'')+mk.t5+'%'} · T+20 ${mk.t20==null?'—':(mk.t20>=0?'+':'')+mk.t20+'%'}</span>`:'')+`</div>`;
+    order.forEach(st=>{
+      const g=segs.filter(x=>x.s===st); if(!g.length)return;
+      t+=`<div style="margin-top:6px"><b>${st}</b></div>`;
+      g.forEach(x=>{
+        if(!x.n){t+=`<div style="padding-left:8px"><span style="color:var(--dim);font-size:11px">${x.v} · ${x.f.slice(5)} 起 · 暂无推荐(0条)</span></div>`;return}
+        t+=`<div style="padding-left:8px"><span style="color:var(--dim);font-size:11px">${x.v} · ${x.f.slice(5)}~${x.t.slice(5)} · ${x.n}条</span><br>`+
+          `<span style="color:var(--dim)">T+1</span> ${cell(x.t1)} · <span style="color:var(--dim)">T+5</span> ${cell(x.t5)} · <span style="color:var(--dim)">T+20</span> ${cell(x.t20)}`+
+          (st==='破晓'?`<br><span style="color:var(--dim)">T+1开盘卖</span> ${cell(x.o1)}`:'')+
+          mkline(x.mkt)+`</div>`;
+      });
     });
-    t+='</div><div class="study-note" style="margin-top:8px">口径: 信号日收盘→T+N 收盘; 破晓另给「T+1 开盘卖」(它的实际卖点); 大盘=全市场等权指数同期均值(把 beta 剥掉才看得出选股有没有用)。样本仅 41 天、'+(sc.all?sc.all.n:0)+' 条, T+20 还没走完, 先当趋势看不当定论。</div></div>';
+    t+='</div><div class="study-note" style="margin-top:8px">口径: 信号日收盘→T+N 收盘; 破晓另给「T+1 开盘卖」(它的实际卖点); 大盘=全市场等权指数同期均值(剥掉 beta 才看得出选股有没有用)。<br>分段依据: 战法手册版本日期 + 引擎切换(指星 08:30→prod_spike、破晓 poxiao2 08-18 主排序切 RF), 同名战法不同版本不混算; 某段不足 20 条只看方向不当定论。</div></div>';
     b.innerHTML+=t;
   }
 }
@@ -2364,6 +2371,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.4','12-19','准确率看板改成按版本分段(Frank: 同名战法版本很多, 混算会误导): 指星分 v8旧08:30 / v9 prod_spike / v9.3.0体制闸v2(暂无推荐); 燎原分 v9.2前 / v9.2.0位置闸 / v9.4.0单票1只; 破晓分 v5 / poxiao2 LGBM / poxiao2-rf RF(08-18 切主排序, 同天两模型只取主排序那只不重复计数)。每段各自配同期大盘基线。分段依据写在看板脚注'],
     ['v2.1.3','12-19','体检页两处补齐: ①准确率看板样本从 41 天拉到 5 个月(698 条: 指星 220/燎原 154/破晓 324), 历史取自 daily_recommendations + poxiao2_reco_hist + liaoyuan.signals ②止损价可以自己设了(体检行里点「设止损」, 存进自己的自选; 自己设的优先→再沿用今日建议的止损), 其他用户不再是无止损裸奔'],
     ['v2.1.2','12-19','新增🩺体检页(两半): 上=我的持仓体检, 每只未平仓一行看完成本/现价/盈亏/止损线/距止损%/今日建议/近3条事件, 按距止损由近到远排(越红越危险), 点一行开标的卡; 下=建议准确率看板, 把 41 天里指星/燎原/破晓给的每一条推荐回算 T+1/T+5/T+20 胜率与均值, 并配同期全市场等权基线(剥掉 beta 才看得出选股有没有用), 破晓另给 T+1 开盘卖'],
     ['v2.1.1','12-19','标的卡再加三样: ①止损虚线(今日建议的止损价直接画在走势图上, 标图例) ②沪深300 基准线(灰虚线, 按首日归一到同一价位, 一眼看出是跑赢大盘还是跟大盘) ③同板块其他票一键跳。搜索框空着时先列最近看过的 6 只。工程侧: 部署改成增量推送(本地 sha1 比对, 只推变了的文件), 以前每晚 470 文件/8 分钟, 现在 1.7 秒'],
