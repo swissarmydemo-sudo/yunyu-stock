@@ -368,6 +368,25 @@ details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--d
     color:var(--txt);font:inherit;font-size:12.5px;padding:12px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bs-grid button.on{border-color:var(--gold);color:var(--gold)}
 }
+
+/* ── 全站搜代码直达(2026-12-19) ── */
+.qbox{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));
+  z-index:71;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 18px 48px rgba(0,0,0,.45);overflow:hidden}
+.qbox.hidden{display:none}
+.q-in{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.q-in input{flex:1;background:var(--s3);border:1px solid var(--line);border-radius:11px;color:var(--txt);
+  font-size:15px;padding:10px 12px;outline:none}
+.q-in input:focus{border-color:var(--gold)}
+.q-x{background:none;border:0;color:var(--dim);font-size:15px;padding:6px 8px;cursor:pointer}
+.q-res{max-height:min(60vh,440px);overflow:auto;padding:6px 8px 10px}
+.q-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;cursor:pointer}
+.q-row:hover{background:var(--s6)}
+.q-nm{font-weight:700;font-size:13.5px}
+.q-cd{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.q-src{margin-left:auto;font-size:11px;color:var(--gold);border:1px solid var(--line2);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.q-empty{padding:22px 12px;text-align:center;color:var(--dim);font-size:12.5px}
+.qflash{outline:2px solid var(--gold);outline-offset:3px;border-radius:12px;transition:outline-color .3s}
 /* SDM 驱动长文: 手机端默认折两行, 点块展开(桌面端不折, 无按钮) */
 .sdm-more{display:none}
 @media (max-width:520px){
@@ -458,7 +477,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
 <div class="wrap">
   <div class="topbar">
     <h1>语之策略<small>A股每日 · 场景预测 / SDM三级板块 / 四战法推荐 / 操作建议 / 快速复盘</small></h1>
-    <div class="row"><button class="btn ghost" id="themeBtn" title="主题">🌓</button><button class="btn ghost acct-btn" id="acctBtn">🔐 登录</button></div>
+    <div class="row"><button class="btn ghost" id="qBtn" title="搜代码/名称">🔎</button><button class="btn ghost" id="themeBtn" title="主题">🌓</button><button class="btn ghost acct-btn" id="acctBtn">🔐 登录</button></div>
   </div>
   <div class="navcol" id="navCol">
 <nav class="nav-tab" id="navTabs">
@@ -549,6 +568,11 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
   <button id="bnavMore"><i>☰</i><span>更多</span></button>
 </nav>
 
+<div class="modal-mask hidden" id="qMask" style="z-index:70"></div>
+<div class="qbox hidden" id="qBox">
+  <div class="q-in"><input id="qInput" placeholder="输入代码或名称，如 002768 / 国恩" autocomplete="off"><button class="q-x" id="qClose">×</button></div>
+  <div class="q-res" id="qRes"></div>
+</div>
 <div class="modal-mask hidden" id="authModal">
   <div class="modal">
     <div class="row" style="justify-content:space-between"><b style="font-size:18px" id="authTitle">🔐 账号</b><button class="btn ghost" id="authClose">✕</button></div>
@@ -2206,6 +2230,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v1.0.44','12-19','手机形态升级四项: ①底部固定导航(今日/推荐/板块/复盘/自选+更多抽屉, ≤520px 隐藏顶部标签条) ②PWA(manifest+sw.js+图标, 网络优先/图片缓存优先, 可加到主屏断网看昨天) ③首屏瘦身(41天数据只内联今日, 其余落 days/<date>.json 按需 fetch, 首屏 gzip 334KB→272KB) ④全站搜代码(顶栏🔎, 输 002768 直接跳到该股在今日建议/推荐池/自选/尽调里的位置并高亮, 同票多来源合并一行)'],
     ['v1.0.43','12-19','研究页(保分类): 研究成果全景原 11 张小卡混排 → 按既有三分类(已生产/观察中/已证伪降级)显式分组, 组内紧凑行(名称+标签+一句描述), 分类与判定规则一字未改; 手机端该块默认收起(只留三色计数), 展开明细按钮切换, 让「研究报告/研究计划」切换按钮回到首屏'],
     ['v1.0.42','12-19','可读性: ①市场研判论点按「盘面/波动/外部」拆行(金色标签+细线分隔, 不再一大坨) ②推荐池五处战法口径说明收成「ⓘ 口径」可展开胶囊(默认收起, 手机端一屏能看到更多) ③SDM 驱动长文手机端折两行+点块展开, 桌面不折 ④复盘「盘面解读」六层在手机端去小方框改细线分行 ⑤修 ▾▸▴ 三个箭头字符在部分字体下变豆腐块(改 ▼▶▲)'],
     ['v1.0.41','12-19','信息架构: 「🎯 我的操作建议」提到今日页最上面(手机端不用滑过环境/破晓/燎原/打新才看到结论), 今日环境降为背景说明; 逐股L1提示并入建议卡内'],
@@ -2352,7 +2377,73 @@ function bindAuth(){
   $('authLogin').onclick=async()=>{const e=$('authEmail').value.trim(),p=$('authPass').value;$('authMsg').textContent='';if(!e||!p){$('authMsg').textContent='请填写邮箱和密码';return}const{data,error}=await DB.auth.signInWithPassword({email:e,password:p});if(error){$('authMsg').textContent=error.message;return}closeAuth();applySession(data.session)};
   $('authRegister').onclick=async()=>{const e=$('authEmail').value.trim(),p=$('authPass').value;$('authMsg').textContent='';if(!e||!p){$('authMsg').textContent='请填写邮箱和密码';return}if(p.length<6){$('authMsg').textContent='密码至少6位';return}const{data,error}=await DB.auth.signUp({email:e,password:p});if(error){$('authMsg').textContent=error.message;return}if(data.session){closeAuth();applySession(data.session)}else{$('authMsg').textContent='注册成功,请到邮箱确认后登录'}};
 }
+
+/* ── 全站搜代码直达(2026-12-19): 统一入口, 搜到直接跳到该股所在页并高亮 ── */
+function qCode(c){return String(c||'').replace(/\D/g,'').slice(-6)}
+function qBuildIndex(){
+  const idx=[],by={};
+  /* 同一只票在多处出现(今日建议/燎原/自选/尽调)合并成一行, 来源用 · 连接, 跳转按优先级 today>strategy>watch>dd */
+  const PRI={today:0,strategy:1,watch:2,dd:3};
+  const add=(code,name,src,tab)=>{
+    const c=qCode(code); if(!c)return;
+    if(by[c]){if(by[c].srcs.indexOf(src)<0)by[c].srcs.push(src);
+      if(PRI[tab]<PRI[by[c].tab])by[c].tab=tab; return}
+    by[c]={code:c,name:name||(NMAP&&NMAP.code2name&&NMAP.code2name[c])||'',srcs:[src],tab:tab};
+    idx.push(by[c]);
+  };
+  const dt=DATE_LIST[DATE_LIST.length-1], d=DAYS[dt]||{};
+  (d.ops||[]).forEach(x=>add(x.code,x.name,'今日建议','today'));
+  ((d.zhixing||{}).buy||[]).forEach(x=>add(x.code,x.name,'指星','strategy'));
+  ((d.zhixing||{}).hold||[]).forEach(x=>add(x.code,x.name,'指星持仓','strategy'));
+  const ly=d.liaoyuan||{};
+  if(ly.buy_signal)add(ly.buy_signal.code,ly.buy_signal.name,'燎原','strategy');
+  (ly.buy_rank_top5||[]).forEach(x=>add(x.code,x.name,'燎原候选','strategy'));
+  (ly.sell_signals||[]).forEach(x=>add(x.code,x.name,'燎原离场','strategy'));
+  ((d.poxiao||{}).recs||[]).forEach(x=>add(x.code,x.name,'破晓','strategy'));
+  ((d.poxiao||{}).sell_today||[]).forEach(x=>add(x.code,x.name,'破晓卖出','strategy'));
+  (MYH||[]).concat(AUTOH||[],SIH||[]).forEach(x=>add(x.code,x.name,'自选','watch'));
+  ((DDD&&DDD.stocks)||[]).forEach(x=>add(x.code,x.name,'尽调','dd'));
+  return idx;
+}
+function qOpen(){
+  $('qBox').classList.remove('hidden');$('qMask').classList.remove('hidden');
+  const i=$('qInput');i.value='';qRender('');
+  /* 尽调档案按需加载(平时只在进尽调页时才拉), 拉完重渲染一次, 否则搜不到尽调来源 */
+  if(!DDD){fetch('dd_profiles.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{DDD=d;if(!$('qBox').classList.contains('hidden'))qRender($('qInput').value)}).catch(()=>{})}
+  setTimeout(()=>i.focus(),60);
+}
+function qClose(){$('qBox').classList.add('hidden');$('qMask').classList.add('hidden')}
+function qRender(q){
+  q=String(q||'').trim().toLowerCase();
+  const box=$('qRes'),idx=qBuildIndex();
+  let hits;
+  if(!q){hits=idx.slice(0,12)}
+  else{hits=idx.filter(x=>x.code.indexOf(q)>=0||(x.name||'').toLowerCase().indexOf(q)>=0).slice(0,40)}
+  if(!hits.length){box.innerHTML='<div class="q-empty">没找到匹配的标的（只在今日建议/推荐池/自选/尽调里找）</div>';return}
+  box.innerHTML=hits.map((x,i)=>`<div class="q-row" data-i="${i}"><span class="q-nm">${x.name||'—'}</span><span class="q-cd">${x.code}</span><span class="q-src">${x.srcs.slice(0,3).join(' · ')}</span></div>`).join('');
+  box.querySelectorAll('.q-row').forEach(r=>r.onclick=()=>{const h=hits[+r.dataset.i];qClose();qGo(h.code,h.tab)});
+}
+function qGo(code,tab){
+  if(tab==='dd'&&!DDD){showTab('dd');setTimeout(()=>qGo(code,tab),600);return}
+  showTab(tab);
+  if(tab==='dd'){const s=$('ddSearch');if(s){s.value=code;s.dispatchEvent(new Event('input',{bubbles:true}))}}
+  setTimeout(()=>{
+    const root=$('tab-'+tab);if(!root)return;
+    const leaves=[...root.querySelectorAll('*')].filter(e=>!e.children.length&&e.textContent.includes(code));
+    if(!leaves.length)return;
+    let t=leaves[0];for(let k=0;k<4&&t.parentElement;k++){if(t.parentElement.closest('#tab-'+tab)===null)break;t=t.parentElement}
+    t.scrollIntoView({block:'center',behavior:'smooth'});
+    t.classList.add('qflash');setTimeout(()=>t.classList.remove('qflash'),2600);
+  },tab==='dd'?260:180);
+}
+function bindQ(){
+  const b=$('qBtn');if(!b)return;
+  b.onclick=qOpen;$('qClose').onclick=qClose;$('qMask').onclick=qClose;
+  $('qInput').oninput=e=>qRender(e.target.value);
+  $('qInput').onkeydown=e=>{if(e.key==='Escape')qClose();if(e.key==='Enter'){const f=$('qRes').querySelector('.q-row');if(f)f.click()}};
+}
 function bindNav(){
+  bindQ();
   document.querySelectorAll('#navTabs button,#navMore button,#bnav button[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
   const _sh=$('bnavSheet'),_mk=$('bnavMask');
   const _close=()=>{_sh.classList.remove('open');_mk.classList.add('hidden')};
