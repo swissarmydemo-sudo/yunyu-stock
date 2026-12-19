@@ -213,6 +213,21 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .empty-state .es-step{font-size:11.5px;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
 .empty-state .es-step b{color:var(--gold);margin-right:5px}
 .empty-state .es-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+.gate{position:relative;overflow:hidden}
+.gate-in{position:relative;text-align:center;padding:26px 16px 20px}
+.gate-skel{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:22px 18px;opacity:.5;pointer-events:none}
+.gate-skel i{display:block;height:14px;border-radius:8px;background:linear-gradient(90deg,var(--s6),var(--line),var(--s6));filter:blur(2px)}
+.gate-skel i:nth-child(1){width:72%}
+.gate-skel i:nth-child(2){width:88%}
+.gate-skel i:nth-child(3){width:54%}
+.gate-ico{position:relative;font-size:30px;margin-bottom:6px;filter:drop-shadow(0 4px 10px oklch(.2 0 0/.25))}
+.gate-t{position:relative;font-size:15px;font-weight:800;margin-bottom:5px}
+.gate-s{position:relative;font-size:12px;color:var(--dim);line-height:1.6;margin-bottom:12px}
+.gate-pts{position:relative;display:flex;flex-direction:column;gap:6px;max-width:340px;margin:0 auto 14px;text-align:left}
+.gate-pt{font-size:12px;color:var(--dim);background:var(--s6);border:1px solid var(--line);border-radius:9px;padding:7px 11px}
+.gate-btns{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.gate-foot{position:relative;font-size:11px;color:var(--dim);opacity:.8;margin-top:10px}
 </style>
 <style id="adaptive-theme">
 html{color-scheme:light dark}
@@ -383,11 +398,23 @@ function addHolding(code,name,price,strat){
 }
 function delHolding(code){MYH=MYH.filter(h=>h.code!==code);saveHoldings().then(()=>showTab(CUR))}
 function settleHolding(code,price){const h=MYH.find(x=>x.code===code);if(!h)return;const now=new Date();h.sell_price=(+price)||h.sell_price||0;h.sell_time=now.toISOString().slice(0,16).replace('T',' ');h.buy_time=h.buy_time||now.toISOString().slice(0,10);saveHoldings().then(()=>showTab(CUR));toast('已记卖出·可在自选复盘')}
-function lockCard(tip){
-  const c=el('div','card');
-  c.appendChild(el('div','lockpad',`<div style="font-size:30px;opacity:.5">🔒</div><div style="font-size:14px;font-weight:700;margin:8px 0">${tip||'登录后查看'}</div><div style="font-size:12px;color:var(--dim);margin-bottom:14px">推荐池明细、ETF方向、持仓、历史复盘需登录解锁</div><button class="btn" onclick="openAuth()">🔐 立即登录 / 注册</button>`));
+function gateCard(o){
+  o=o||{};
+  const c=el('div','card gate');
+  const pts=(o.points||[]).map(t=>`<span class="gate-pt">${t}</span>`).join('');
+  const skel='';
+  c.innerHTML=`<div class="gate-in">${skel}
+    <div class="gate-ico">${o.icon||'🔒'}</div>
+    <div class="gate-t">${o.title||'登录后查看'}</div>
+    <div class="gate-s">${o.sub||''}</div>
+    ${pts?`<div class="gate-pts">${pts}</div>`:''}
+    <div class="gate-btns"><button class="btn" onclick="openAuth()">🔐 立即登录 / 注册</button>${o.alt||''}</div>
+    <div class="gate-foot">注册后数据云端保存 · 与其他用户互相隔离</div>
+  </div>`;
   return c;
 }
+/* 旧调用点兼容 */
+function lockCard(tip){return gateCard({title:tip||'登录后查看',sub:'登录后解锁该模块全部内容'})}
 let CUR='today';
 /* -- 我的持仓卡片 -- */
 function renderHoldings(d){
@@ -424,7 +451,7 @@ function toggleList(btn){
 function renderWatch(d){
   const b=$('watchBody');b.innerHTML='';
   b.appendChild(sectH3('🎒 我的仓位 · 跟踪买卖与盈亏', d, 'ret'));
-  if(!authed){b.appendChild(lockCard('登录后建立自己的仓位/自选股,跟踪买卖与盈亏'));return}
+  if(!authed){b.appendChild(gateCard({icon:'🎒',title:'登录后建立你的仓位',sub:'每个账号独立保存,别人看不到你的持仓',points:['① 从推荐池一键加入自选','② 填买入价 + 战法,自动算浮盈','③ 逐股 L1 指导:买入 / 持有 / 止盈 / 离场']}));return}
   /* 主账号真实持仓(体系自动对接·只读) */
   if(isOwner()){
     const aopen=AUTOH.filter(h=>(h.shares||0)>0&&!h.sell_price), aclosed=AUTOH.filter(h=>!((h.shares||0)>0&&!h.sell_price));
@@ -756,7 +783,7 @@ function renderEnv(d, body){
   }
   /* 我的操作建议 · 按每个账户自己的持仓/自选生成(每人不同) */
   body.appendChild(sectH3('🎯 我的操作建议', d, 'ops'));
-  if(!authed){body.appendChild(lockCard('登录后按你的持仓/自选生成操作建议'))}
+  if(!authed){body.appendChild(gateCard({icon:'🎯',title:'登录后生成你的操作建议',sub:'按你的成本与战法,给逐股指导',points:['买入 / 持有 / 止盈 / 离场 四种判定','结合板块强弱与 L1 状态机','持仓与自选变动后即时刷新']}))}
   else{
     const mine=AUTOH.filter(h=>(h.shares||0)>0&&!h.sell_price).concat(MYH.filter(h=>!h.sell_price));
     const op=el('div','card');
@@ -797,7 +824,7 @@ function renderEnv(d, body){
 function renderStrategies(d, body){
   body.innerHTML='';
   const today=d.date;
-  if(!authed){body.appendChild(sectH3('🎯 四大战法 · '+today, d, 'ret'));body.appendChild(lockCard('登录查看四大战法推荐池'));body.appendChild(el('div','banner info','公开可见「今日环境」的场景与板块。登录后解锁全部推荐池、ETF方向、操作建议与复盘。',0));return}
+  if(!authed){body.appendChild(sectH3('🎯 四大战法 · '+today, d, 'ret'));body.appendChild(gateCard({icon:'🎯',title:'登录查看今日推荐池',sub:'五大战法每日 08:25 / 14:50 / 22:05 分批生成',points:['指星 · 主仓中长期候选','燎原 · 浓缩池起势信号','破晓 · 隔日超短顺位','打新 · ETF 主题方向']}));return}
   body.appendChild(sectH3('🎯 四大战法 · '+today, d, 'ret'));
   /* -- 指星(主仓中长期; sim为模拟盘磨合) -- */
   const z=d.zhixing||{};
@@ -1008,7 +1035,7 @@ function renderReview(d, body){
   renderPanmian(body,d);
     {const _z=(d.zhixing||{});const _segs=(_z.summary||'').split(/[:：]/).slice(1).join('').split('/').map(x=>x.trim()).filter(Boolean);let _zx='';if(isOwner()&&_segs.length){_zx='<div style="margin-top:6px">当日方向(状态机)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+_segs.map(_sg=>{let _cl='pill';let _ic='';if(/🟢|买/.test(_sg)){_cl='pill ok';_ic='🟢'}else if(/🔴|卖|已完成/.test(_sg)){_cl='pill bad';_ic='🔴'}else if(/📌|补/.test(_sg)){_cl='pill';_ic='📌'}return '<span class="'+_cl+'" style="font-size:11px;white-space:nowrap">'+_ic+' '+_sg+'</span>'}).join('')+'</div>'}body.appendChild(el('div','card',`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:var(--dim);font-size:12px">场景:</span><span class="scene-tag">${(d.scene&&d.scene.name)||'待定'}</span></div>${_zx}<div style="margin-top:8px"><span style="color:var(--dim);font-size:11px">只复盘你自己的持仓</span></div>`,0));}
   if(isOwner())renderOwnerSlotsCompact(body,d);
-  if(!authed){body.appendChild(lockCard('登录后查看你的持仓复盘'));return}
+  if(!authed){body.appendChild(gateCard({icon:'⚡',title:'登录后复盘你的持仓',sub:'每日盘后自动快照,按成本算兑现与胜率',points:['六层盘面解读(结构/动能/路径/参与/归因/判断)','你的持仓浮盈浮亏与已平仓兑现','体系推荐复盘与对照']}));return}
   const snap=(DREV||{})[d.date];
   if(snap&&Array.isArray(snap.open))renderReviewSnap(d,body,snap);
   else renderReviewLive(d,body);
@@ -1035,7 +1062,7 @@ function showTab(t){
   if(t==='watch')renderWatch(DAYS[DATE_LIST[TODAYI]]);
   if(t==='sdm')renderSdm(DAYS[DATE_LIST[TODAYI]]);
   if(t==='history'){HISTI=DATE_LIST.length-1;fillHistSel();renderHist()}
-  if(t==='review'){RVI=DATE_LIST.length-1;fillReviewSel();renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'));const sel=$('rvDate');if(sel)sel.onchange=()=>{RVI=+$('rvDate').value;renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'))}}
+  if(t==='review'){const _rvdb=document.querySelector('#tab-review .datebar');if(_rvdb)_rvdb.style.display=authed?'':'none';RVI=DATE_LIST.length-1;fillReviewSel();renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'));const sel=$('rvDate');if(sel)sel.onchange=()=>{RVI=+$('rvDate').value;renderReview(DAYS[DATE_LIST[RVI]],$('reviewBody'))}}
   if(t==='dd')renderDD();
   if(t==='scene')renderScene();
   if(t==='vol')renderVol();
@@ -1083,7 +1110,7 @@ function renderDD(){
   const si=$('ddSearch');if(si&&!si._dd){si._dd=1;si.oninput=()=>{DDQ=si.value;renderDDList()}}
   if(!DDVIEW)DDVIEW='radar';
   document.querySelectorAll('.ddview').forEach(b=>{b.onclick=()=>ddSetView(b.dataset.v)});
-  if(!authed){b.innerHTML='';b.appendChild(lockCard('登录后查看个股尽调档案'));return}
+  if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'🔍',title:'登录后查看个股尽调档案',sub:'近 180 日浓缩池候选,844 只',points:['六维雷达图 · 多维矩阵对比','板块基准与相对强弱','个股详情卡片与风险提示']}));return}
   if(!DDD){b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">🔍 加载尽调档案…</div>';
     fetch('dd_profiles.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{DDD=d;renderDDList()}).catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});return}
   renderDDList();
@@ -1305,7 +1332,7 @@ function renderDDMatrix(){
 
 function renderPolicy(){
   const b=$('policyBody');if(!b)return;
-  if(!authed){b.innerHTML='';b.appendChild(lockCard('登录后查看政策新闻动向'));return}
+  if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'📋',title:'登录后查看政策动向',sub:'政策新闻与宏观事件归集',points:['政策 / 公司行为 / 市场统计 三类分栏','事件影响方向与板块映射']}));return}
   if(!POLD){b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">📋 加载政策动向…</div>';
     fetch('policy_news.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{POLD=d;renderPolicyList()}).catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});return}
   renderPolicyList();
@@ -1568,7 +1595,7 @@ function renderPolicyList(){
 }
 function renderResearch(){
   const b=$('researchBody'); b.innerHTML='';
-  if(!authed){ b.appendChild(lockCard('研究报告与研究计划仅对注册用户开放。登录即可浏览全部 964 份研报 + 课题队列与决策记录。')); return; }
+  if(!authed){ b.appendChild(gateCard({icon:'📚',title:'登录后浏览研究库',sub:'964 份研报 + 课题队列 + 决策记录',points:['每日研究计划与进度','历史决策与依据留档','方法论与回测结论']})); return; }
   if(!RSH){
     if(!RSHQ){ RSHQ=true; b.appendChild(el('div','',`<div style="padding:30px;text-align:center;color:var(--dim)">📚 加载研究数据…</div>`)); fetch('research.json',{cache:'no-store'}).then(r=>r.json()).then(_d=>{RSH=_d;renderResearch()}).catch(e=>{b.innerHTML='';b.appendChild(el('div','card',`<div style="padding:20px;color:var(--bad)">加载失败：${e}</div>`))}); }
     return;
@@ -1709,7 +1736,7 @@ function renderFeedback(){
   const b=$('feedbackBody');b.innerHTML='';
   b.appendChild(el('h3','','💬 意见和建议',0));
   b.appendChild(el('div','study-note','对本股票站 / 量化体系的改进意见, 直接提交即可; 我会定期查看并跟进更新。描述建议按「哪个页·哪块 · 什么问题 · 你期望的效果」来写, 便于我定位。<br>示例: 「今日tab 破晓的卖没同步, 期望开盘卖昨日买入的票显示进来」。<br><b>提交后可在下方「我的历史意见」实时查看处理进度(已提交→处理中→已处理)与处理说明。</b>',0));
-  if(!authed){b.appendChild(lockCard('登录后提交意见'));return}
+  if(!authed){b.appendChild(gateCard({icon:'💬',title:'登录后提交意见',sub:'意见会进我的待办队列'}));return}
   const c=el('div','card');
   c.appendChild(el('div','tier','✍️ 提交新意见',0));
   c.appendChild(el('div','',`<textarea id="fbTxt" rows="3" class="fld" placeholder="例: 今日tab 破晓卖没同步, 期望开盘卖昨日买入的票..." style="width:100%;resize:vertical;font-family:inherit"></textarea>`));
