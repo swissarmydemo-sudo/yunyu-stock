@@ -1652,6 +1652,16 @@ function ddSetView(v){DDVIEW=v;document.querySelectorAll('.ddview').forEach(b=>b
    上: 我的持仓体检(成本/现价/盈亏/止损线/距止损%/今日建议/近3条事件, 按距止损近→远排)
    下: 建议准确率看板(每个战法给的推荐, 事后 T+1/T+5/T+20 真实表现) */
 let CHK=null, CHKQ=null;
+function setMySL(code){
+  const h=(MYH||[]).find(x=>String(x.code).slice(-6)===code&&!x.sell_price);
+  if(!h){toast('只能在自选里设止损');return}
+  const cur=(+h.sl>0?h.sl:'');
+  const v=prompt('设 '+code+' 的止损价（清空=取消自己设的）', cur);
+  if(v===null)return;
+  const n=parseFloat(v);
+  if(!isFinite(n)||n<=0){delete h.sl}else h.sl=+n.toFixed(2);
+  saveHoldings().then(()=>renderCheckup());
+}
 function myPositions(){
   /* 未平仓持仓: 手动自选 MYH + 自动/真实持仓 AUTOH(同代码合并, 股数相加, 成本加权) */
   const m={};
@@ -1659,8 +1669,10 @@ function myPositions(){
     const c=String(h.code||'').replace(/\D/g,'').slice(-6); if(c.length!==6)return;
     if(h.sell_price)return;
     const sh=+h.shares||0; if(!sh)return;
-    if(!m[c])m[c]={code:c,name:h.name||(NMAP&&NMAP.code2name&&NMAP.code2name[c])||'',shares:0,cost:0,tags:[],buy:''};
+    if(!m[c])m[c]={code:c,name:h.name||(NMAP&&NMAP.code2name&&NMAP.code2name[c])||'',shares:0,cost:0,tags:[],buy:'',usl:0,strat:''};
     const o=m[c]; o.shares+=sh; o.cost+=sh*(+h.cost||0); if(tag&&o.tags.indexOf(tag)<0)o.tags.push(tag);
+    if(+h.sl>0)o.usl=+h.sl;
+    if(h.strat&&!o.strat)o.strat=h.strat;
     const bt=String(h.buy_time||h.added||'').slice(0,10); if(bt&&(!o.buy||bt<o.buy))o.buy=bt;
     if(!o.name&&h.name)o.name=h.name;
   };
@@ -1682,7 +1694,7 @@ async function renderCheckup(){
     const j=cards[p.code]||{}; const k=j.k||[];
     const q=ret[p.code]; let cur=q&&q.price; if(!cur&&k.length)cur=k[k.length-1][1];
     const pnl=(cur&&p.avg)?(cur/p.avg-1)*100:null;
-    const sl=+j.sl>0?+j.sl:null;
+    const sl=+p.usl>0?+p.usl:(+j.sl>0?+j.sl:null);   // 自己设的优先 → 主账号建议止损 → 无
     const dist=(sl&&cur)?(cur-sl)/cur*100:null;
     let adv=''; (j.e||[]).forEach(e=>{if(e[1]==='今日建议'&&e[0]>=String(d.date||''))adv=e[2]||''});
     const evs=(j.e||[]).slice(0,3).map(e=>`${String(e[0]).slice(5)} ${e[1]}`).join(' · ');
@@ -1702,12 +1714,13 @@ async function renderCheckup(){
       (r.sl?`<span class="pill" style="color:${col}">距止损 ${r.dist!=null?r.dist.toFixed(1)+'%':'—'}</span>`:'')+
       `</div><div class="why">`+
       (r.sl?`止损 ${r.sl.toFixed(2)}`:'未设止损线')+
+      `<span class="minibtn" style="margin-left:6px" onclick="event.stopPropagation();setMySL('${r.p.code}')">${r.p.usl?'改止损':'设止损'}</span>`+
       (r.p.shares?` · ${r.p.shares}股`:'')+
       (r.p.buy?` · ${r.p.buy} 建仓`:'')+
       (r.adv?` · 今日: ${String(r.adv).slice(0,26)}`:'')+
       (r.evs?`<br>${r.evs}`:'')+`</div></div>`;
   });
-  h+='<div class="study-note" style="margin-top:8px">按「距止损」由近到远排 · 点一行开标的卡 · 止损价来自今日建议</div></div>';
+  h+='<div class="study-note" style="margin-top:8px">按「距止损」由近到远排 · 点一行开标的卡 · 止损价优先用你自己设的，没设就沿用主账号今日建议的止损</div></div>';
   b.innerHTML=h;
   /* 下: 建议准确率 */
   let sc=CHKQ; if(!sc){try{const r=await fetch('advice_score.json',{cache:'no-store'});if(r.ok){sc=await r.json();CHKQ=sc}}catch(e){}}
@@ -2351,6 +2364,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.3','12-19','体检页两处补齐: ①准确率看板样本从 41 天拉到 5 个月(698 条: 指星 220/燎原 154/破晓 324), 历史取自 daily_recommendations + poxiao2_reco_hist + liaoyuan.signals ②止损价可以自己设了(体检行里点「设止损」, 存进自己的自选; 自己设的优先→再沿用今日建议的止损), 其他用户不再是无止损裸奔'],
     ['v2.1.2','12-19','新增🩺体检页(两半): 上=我的持仓体检, 每只未平仓一行看完成本/现价/盈亏/止损线/距止损%/今日建议/近3条事件, 按距止损由近到远排(越红越危险), 点一行开标的卡; 下=建议准确率看板, 把 41 天里指星/燎原/破晓给的每一条推荐回算 T+1/T+5/T+20 胜率与均值, 并配同期全市场等权基线(剥掉 beta 才看得出选股有没有用), 破晓另给 T+1 开盘卖'],
     ['v2.1.1','12-19','标的卡再加三样: ①止损虚线(今日建议的止损价直接画在走势图上, 标图例) ②沪深300 基准线(灰虚线, 按首日归一到同一价位, 一眼看出是跑赢大盘还是跟大盘) ③同板块其他票一键跳。搜索框空着时先列最近看过的 6 只。工程侧: 部署改成增量推送(本地 sha1 比对, 只推变了的文件), 以前每晚 470 文件/8 分钟, 现在 1.7 秒'],
     ['v2.1.0','12-19','标的卡二次升级(对其他用户也开放, 按各自持仓): ①走势图叠上成本线(金虚线)+我的买/卖点(红/青点, 按 buy_time/sell_time 落位)+信号点 ②事件时间线每条带 T+1/T+5/T+20 收益(信号到底准不准) ③我的持仓行加买入日期。顶栏🔎 扩到全市场 5687 只 + 拼音首字母/全拼/中文模糊(gegf、GEGF、国股 都能中); 没收录事件卡的票点开有全市场 60 日走势兜底。主账号专属事件(今日建议/指星持仓/指星卖出)对其他用户隐藏, 除非那只票在他自己持仓里'],
