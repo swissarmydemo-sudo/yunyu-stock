@@ -70,11 +70,14 @@ h3{font-size:15px;margin:8px 0 11px;padding-left:11px;border-left:3px solid var(
 .pill{font-size:11px;border-radius:7px;padding:3px 8px;background:rgba(154,160,195,.12);color:var(--dim);letter-spacing:.01em;white-space:nowrap}
 .slotb{display:inline-block;width:11px;height:11px;border-radius:3px;background:rgba(154,160,195,.16);border:1px solid rgba(154,160,195,.3);margin-left:2px;vertical-align:middle}
 .slotb.on{background:#ffc24b;border-color:#ffc24b}
-.slotgrid{display:flex;flex-direction:column;gap:7px;margin-top:4px}
-.slotrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.slotacc{font-weight:800;color:var(--gold2);font-size:12px;letter-spacing:.5px;margin:6px 0 1px}
-.slots{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.slotcell{border-radius:8px;padding:4px 9px;font-size:11px;line-height:1.4;border:1px solid var(--line2);white-space:nowrap}
+.slotgrid{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.slot-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:10px}
+.slot-panel{background:var(--s6);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+.slot-panel-hd{font-weight:800;color:var(--gold2);font-size:12px;letter-spacing:.5px;margin-bottom:9px}
+.slotrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.slotwf{flex:0 0 52px;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:1;min-width:0}
+.slotcell{border-radius:7px;padding:5px 3px;font-size:10px;line-height:1.35;border:1px solid var(--line2);white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .slotcell.on{background:rgba(46,196,182,.15);color:var(--ok);border-color:rgba(46,196,182,.5)}
 .slotcell.off{background:transparent;color:var(--dim);border-style:dashed;border-color:rgba(154,160,195,.4)}
 .slotcell.amma{background:rgba(244,162,97,.16);color:var(--gold);border-color:rgba(244,162,97,.52);font-weight:600}
@@ -493,11 +496,11 @@ function _openedNames(list,w){return (list||[]).filter(h=>(h.shares||0)>0&&!h.se
 function _slotCells(names,amma){
   let s='';
   for(let i=0;i<3;i++){const nm=names[i];s+= nm?('<span class="slotcell on">'+nm+'</span>'):('<span class="slotcell off">待买入</span>')}
-  if(amma!==false)s+='<span class="slotcell amma">机动资金</span><span class="slotcell amma">机动资金</span>';
+  if(amma!==false)s+='<span class="slotcell amma" title="机动资金 · 指星/燎原各2份, 不用于开新仓, 盯回踩过谷买">机动</span><span class="slotcell amma" title="机动资金 · 指星/燎原各2份, 不用于开新仓, 盯回踩过谷买">机动</span>';
   return s;
 }
 function _slotRow(wf,names,amma){
-  return `<div class="slotrow"><span class="slotwf">${wf}</span><span class="slots">${_slotCells(names,amma)}</span></div>`;
+  return `<div class="slotrow"><span class="slotwf">${wf}</span><span class="slots"${amma===false?' style="grid-template-columns:repeat(3,minmax(0,1fr))"':''}>${_slotCells(names,amma)}</span></div>`;
 }
 function _poxiaoholds(d){const a=((d&&d.poxiao&&d.poxiao.sell_today)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,3)}
 function _poxiaosimNames(d){const a=((d&&d.poxiao&&d.poxiao.sim_hold)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,3)}
@@ -514,16 +517,19 @@ function slotsCardHTML(d){
   const wan=v=>(v==null?'---':((v/10000).toFixed(2)+'万'));
   let h='';
   // 真实盘: 指星/燎原/破晓(破晓=隔日T+1·展示昨买今卖当前持仓)
-  h+='<div class="slotacc">🏦 真实盘</div>'+_slotRow('指星',_openedNames(AUTOH,'指星'))+_slotRow('燎原',_openedNames(AUTOH,'燎原'))+_slotRow('破晓·3份',_openedNames(AUTOH,'破晓'),false);
+  h+='<div class="slot-panels"><div class="slot-panel"><div class="slot-panel-hd">🏦 真实盘</div>'+_slotRow('指星',_openedNames(AUTOH,'指星'))+_slotRow('燎原',_openedNames(AUTOH,'燎原'))+_slotRow('破晓·3份',_openedNames(AUTOH,'破晓'),false);
   const _pxsig=_poxiaoholds(d);
   if(_pxsig.length)h+='<div class="study-note">📡 破晓今日信号(小仓验证·<b>未实盘</b>, 非持仓): '+_pxsig.join(' / ')+'</div>';
   h+='<div class="study-note">💰 真实可用 · 兴业(指星/主仓) <b>'+yin(rc.xingye)+'</b> ｜ 东财增量(燎原/增量) <b>'+yin(rc.dfcf)+'</b>'+(ly.cash_left!=null?(' ｜ 燎原池 <b>¥'+ly.cash_left+'</b>'+(ly.funds?('('+ly.funds+'份)'):'')):'')+'</div>';
   // 模拟盘: 指星/燎原/破晓(2026-11-11 Frank: 模拟盘要含破晓槽位)
-  h+='<div class="slotacc">📈 模拟盘</div>'+_slotRow('指星',_openedNames(SIH,'指星'))+_slotRow('燎原',_openedNames(SIH,'燎原'))+_slotRow('破晓·3份',_poxiaosimNames(d),false);
+  h+='</div>';
+  // 模拟盘: 指星/燎原/破晓(2026-11-11 Frank: 模拟盘要含破晓槽位)
+  h+='<div class="slot-panel"><div class="slot-panel-hd">📈 模拟盘</div>'+_slotRow('指星',_openedNames(SIH,'指星'))+_slotRow('燎原',_openedNames(SIH,'燎原'))+_slotRow('破晓·3份',_poxiaosimNames(d),false);
   {const _px=(d.poxiao||{}); if(_px.sim_cash!=null||_px.sim_per_fund!=null){h+='<div class="study-note">💰 破晓模拟 · 现金 <b>'+wan(_px.sim_cash)+'</b>'+( _px.sim_per_fund!=null?(' ｜ 每份 <b>¥'+Number(_px.sim_per_fund).toLocaleString('zh-CN')+'</b>'):'')+( _px.sim_funds_n!=null?(' ｜ '+_px.sim_funds_n+'份滚动'):'')+'</div>'}}
   if(ss.avail_balance!=null)h+='<div class="study-note">💰 模拟可用 <b>'+wan(ss.avail_balance)+'</b>（东财100万模拟盘共享账户）</div>';
   // 打新区
-  h+='<div class="slotacc">📋 打新</div><div class="study-note">'+_daxinLine(d)+'</div>';
+  h+='</div></div>';
+  h+='<div class="slot-panel"><div class="slot-panel-hd">📋 打新</div><div class="study-note" style="margin:0">'+_daxinLine(d)+'</div></div>';
   h+='<div class="slotlegend">🟩=持仓 · ⬜<span style="border:1px dashed;color:var(--dim);padding:0 2px">待买入</span>=空槽盯新票 · 🟡<span style="color:var(--gold)">机动资金</span>=指星/燎原各2份(破晓不用·不用于开新仓·盯回踩过谷买) · 破晓=资金均分3份(3等额槽·无机动·空=未实盘) · 模型信号另标「未实盘」 · 真实/模拟独立算</div>';
   return '<div class="slotgrid">'+h+'</div>';
 }
