@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-19 23:32",
- "version": "v9.4.2",
- "updated_at": "2026-12-16 07:43:29",
+ "as_of": "2026-12-20 11:06",
+ "version": "v9.4.4",
+ "updated_at": "2026-12-20 11:00:00",
  "source_note": "参数唯一权威 = data/algorithm_registry.json；本页由 scripts/build_warfare_guide.py 现读该表生成，改口径先改表。",
  "items": [
   {
@@ -24,8 +24,8 @@
    "params": [
     {
      "k": "selection",
-     "v": "v9.3.0 体制闸v2: winsor±10%+3日确认; growth(确认)→y30·5份 / neutral_positive(0.03≤rs<0.06)→y30·2份试探 / defense(确认)→y10·5份 / 其余neutral不建仓; picks带收盘价经exec_order_compile体制桥进buy_todo→…",
-     "eff": "2026-12-15"
+     "v": "v9.4.3 体制闸v2+死区小仓: winsor±10%+3日确认; growth(确认)→y30·5份 / neutral_positive(0.03≤rs<0.06)→y30·2份 / defense(确认)→y10·5份 / **neutral 死区(其余)→y30·2份小仓, 候选按 b_atr 40~60分位(中波动Q3)筛…",
+     "eff": "2026-12-19"
     },
     {
      "k": "position_gate",
@@ -245,6 +245,11 @@
    "v": "v9.4.2",
    "date": "2026-12-19",
    "change": "L2做T: 加时段闸(<=10:30)+θ_hi放松到q85"
+  },
+  {
+   "v": "v9.4.3",
+   "date": "2026-12-19",
+   "change": "死区(RS neutral)建仓: 2份小仓 + b_atr 40~60分位(Q3)筛选 + 状态机摊薄; 回滚=data/zhixing_deadzone.json enabled:false"
   }
  ],
  "disclaimer": "本页为个人量化体系的规则记录，参数取自 algorithm_registry.json 现读，非投资建议。"
