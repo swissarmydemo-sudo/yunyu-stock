@@ -776,6 +776,21 @@ function toggleList(btn){
 }
 function renderWatch(d){
   const b=$('watchBody');b.innerHTML='';
+  /* 📊 持仓跟踪 · 基础层(2026-12-21 立, 方法论 daily/方法论_持仓跟踪_2026-12-21.md) */
+  (function(){
+    const box=el('div','tier','📊 持仓跟踪 · 每日基础层',0);
+    b.appendChild(box);
+    fetch('holding_track.json',{cache:'no-store'}).then(r=>r.json()).then(ht=>{
+      const wrap=el('div','');
+      (ht.rows||[]).forEach(r=>{
+        const flag=(r.flags||[]).length?(' ⚠️ '+r.flags.join(' / ')):'';
+        const cy=(r.cyq&&r.cyq.profit_pct!=null)?(' · 获利 '+r.cyq.profit_pct+'%'):'';
+        wrap.appendChild(el('div','sitem','<div class="top"><span class="pill">'+r.code+'</span><span class="nm">'+r.name+'</span><span class="num">'+r.price+' ('+(r.pct>=0?'+':'')+r.pct+'%)</span></div><div class="why">相对创业板 '+r.rel_vs_cyb+'pp · 浮盈 '+r.pnl_pct+'%'+cy+flag+'</div>'),0));
+      });
+      box.appendChild(wrap);
+      if(ht.date)box.appendChild(el('div','study-note','数据日 '+ht.date+' · 异常则进深度层(逐笔分档/盘口补单/大单明细)','0'));
+    }).catch(()=>{});
+  })();
   b.appendChild(sectH3('🎒 我的仓位 · 跟踪买卖与盈亏', d, 'ret'));
   if(!authed){b.appendChild(gateCard({icon:'🎒',title:'登录后建立你的仓位',sub:'每个账号独立保存,别人看不到你的持仓',points:['① 从推荐池一键加入自选','② 填买入价 + 战法,自动算浮盈','③ 逐股 L1 指导:买入 / 持有 / 止盈 / 离场']}));return}
   /* 主账号真实持仓(体系自动对接·只读) */
