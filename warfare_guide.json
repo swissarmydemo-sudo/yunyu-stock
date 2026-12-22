@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-22 23:32",
- "version": "v9.5.4",
- "updated_at": "2026-12-22 08:53:04",
+ "as_of": "2026-12-23 01:07",
+ "version": "v9.6.0",
+ "updated_at": "2026-12-23 01:07:31",
  "source_note": "参数唯一权威 = data/algorithm_registry.json；本页由 scripts/build_warfare_guide.py 现读该表生成，改口径先改表。",
  "items": [
   {
@@ -253,6 +253,11 @@
  ],
  "history": [
   {
+   "v": "v9.6.0",
+   "date": "2026-12-23",
+   "change": "L2 做T 高抛分位否决 (GRU 分位头 P(r30>=+0.8%)>0.25 → 不卖); 新增 scripts/l2_quantile_head.py + 模型 quantile_head_gru.pt; 回滚=veto.enabled:false"
+  },
+  {
    "v": "v9.5.4",
    "date": "2026-12-22",
    "change": "指星 HOLD 15→20 交易日 + 燎原定位改「中期事件·低频」+ 角色: 指星主仓/燎原卫星; 回滚=prod_spike_5combo.py HOLD 改回 15"
@@ -296,11 +301,6 @@
    "v": "v9.4.6-fix3",
    "date": "2026-12-21",
    "change": "L2做T 买入腿也改对手价限价单(原市价单实测每笔多吃1tick: 002769 5.59→5.60, 601811 14.90→14.91)+未成交逐次让价(最多2档)+撤单未确认冷却60s; 正T 收盘收口(hm>=close_hm)改市价强平防隔夜。"
-  },
-  {
-   "v": "v9.4.6-fix4",
-   "date": "2026-12-21",
-   "change": "正T 止损线否证(回放 25637 笔: base +0.107%/胜率56.2 vs stop0.8% +0.016 / 1.5% +0.061 / 2.0% +0.070, 放弃30min -0.028 → 一律更差) → 不设常规止损; 放弃线收紧为「挂起>30min 且亏≥1.5% 才市价收口」的应急闸。工具 scripts/research_l2_t_stoploss.py"
   }
  ],
  "disclaimer": "本页为个人量化体系的规则记录，参数取自 algorithm_registry.json 现读，非投资建议。"
