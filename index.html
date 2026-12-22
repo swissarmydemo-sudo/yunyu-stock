@@ -1524,7 +1524,7 @@ function paintMarket(b){
   // 温度计
   const th=d.thermo||{};
   if((th.tiles||[]).length){
-    b.appendChild(el('h3','','🌡️ 环境温度计',0));
+    b.appendChild(el('h3','','🌡️ 环境温度计'+(d.data_date?(' <span style="font-weight:400;font-size:12px;color:var(--dim)">数据日 '+d.data_date+'</span>'):''),0));
     const ct=el('div','card');
     ct.appendChild(el('div','kpi-row',th.tiles.map(t=>'<div class="kpi '+(t.c||'')+'"><span class="k-l">'+t.k+'</span><b class="k-v">'+t.v+'</b><span class="k-s">'+t.s+'</span></div>').join(''),0));
     if((th.idx||[]).length)ct.appendChild(el('div','idx-row',th.idx.map(x=>'<span class="idx-i">'+x.k+' <b class="'+(x.v>=0?'up':'dn')+'">'+(x.v>0?'+':'')+x.v+'%</b></span>').join('')+(th.pos?('<span class="idx-note">'+th.pos+'</span>'):''),0));
