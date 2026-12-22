@@ -892,11 +892,12 @@ function _cfg(k,fb){const c=SLOTCFG[k]||{};return {slots:(c.slots||fb.slots),mob
 function _slotCells(names,cfg){
   const n=cfg.slots, m=cfg.mobil; let s='';
   for(let i=0;i<n;i++){const nm=names[i];s+= nm?('<span class="slotcell on">'+nm+'</span>'):('<span class="slotcell off">待买入</span>')}
-  for(let i=0;i<m;i++)s+='<span class="slotcell amma" title="机动资金 · 不用于开新仓, 盯回踩过谷买">机动</span>';
+  /* 机动份 = 3 个 1/3 格(2026-12-22 Frank): 做T 每次按 1/3 份下单(正T低吸/反T回补), 3 次用满 1 份机动 */
+  for(let i=0;i<m;i++)for(let j=0;j<3;j++)s+='<span class="slotcell amma" title="机动 1/3 份 · 做T 每次按 1/3 份下单(正T低吸/反T回补), 3 次用满 1 份机动">机动⅓</span>';
   return s;
 }
 function _slotRow(wf,names,cfg){
-  const total=cfg.slots+cfg.mobil;
+  const total=cfg.slots+cfg.mobil*3;
   return `<div class="slotrow"><span class="slotwf">${wf}</span><span class="slots" style="grid-template-columns:repeat(${total},minmax(0,1fr))">${_slotCells(names,cfg)}</span></div>`;
 }
 function _poxiaoholds(d){const a=((d&&d.poxiao&&d.poxiao.sell_today)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,5)}
@@ -929,7 +930,7 @@ function slotsCardHTML(d){
   // 打新区
   h+='</div></div>';
   h+='<div class="slot-panel"><div class="slot-panel-hd">📋 打新</div><div class="study-note" style="margin:0">'+_daxinLine(d)+'</div></div>';
-  h+='<div class="slotlegend">🟩=持仓 · ⬜<span style="border:1px dashed;color:var(--dim);padding:0 2px">待买入</span>=空槽盯新票 · 🟡<span style="color:var(--gold)">机动资金</span>=指星/燎原各1份(v9.4.5 4槽+1机动·不用于开新仓·盯回踩过谷买) · 破晓=资金均分5份(5份滚动·无机动·空=未实盘) · 模型信号另标「未实盘」 · 真实/模拟独立算</div>';
+  h+='<div class="slotlegend">🟩=持仓 · ⬜<span style="border:1px dashed;color:var(--dim);padding:0 2px">待买入</span>=空槽盯新票 · 🟡<span style="color:var(--gold)">机动资金</span>=指星/燎原各1份(拆 3 个 1/3 格·做T每次用 1/3 份·不用于开新仓) · 破晓=资金均分5份(5份滚动·无机动·空=未实盘) · 模型信号另标「未实盘」 · 真实/模拟独立算</div>';
   return '<div class="slotgrid">'+h+'</div>';
 }
 function renderOwnerSlots(b,d){
