@@ -785,7 +785,7 @@ function renderWatch(d){
       (ht.rows||[]).forEach(r=>{
         const flag=(r.flags||[]).length?(' ⚠️ '+r.flags.join(' / ')):'';
         const cy=(r.cyq&&r.cyq.profit_pct!=null)?(' · 获利 '+r.cyq.profit_pct+'%'):'';
-        wrap.appendChild(el('div','sitem','<div class="top"><span class="pill">'+r.code+'</span><span class="nm">'+r.name+'</span><span class="num">'+r.price+' ('+(r.pct>=0?'+':'')+r.pct+'%)</span></div><div class="why">相对创业板 '+r.rel_vs_cyb+'pp · 浮盈 '+r.pnl_pct+'%'+cy+flag+'</div>'),0));
+        wrap.appendChild(el('div','sitem','<div class="top"><span class="pill">'+r.code+'</span><span class="nm">'+r.name+'</span><span class="num">'+r.price+' ('+(r.pct>=0?'+':'')+r.pct+'%)</span></div><div class="why">相对创业板 '+r.rel_vs_cyb+'pp · 浮盈 '+r.pnl_pct+'%'+cy+flag+'</div>'));
       });
       box.appendChild(wrap);
       if(ht.date)box.appendChild(el('div','study-note','数据日 '+ht.date+' · 异常则进深度层(逐笔分档/盘口补单/大单明细)','0'));
@@ -1542,7 +1542,7 @@ function paintMarket(b){
     ['看多','中性','看空'].forEach(g=>{
       const rows=d.sectors.filter(x=>x.dir===g);if(!rows.length)return;
       csec.appendChild(el('div','mv-gh '+(g==='看多'?'ok':g==='看空'?'bad':'wait'),g+' · '+rows.length));
-      rows.forEach(x=>csec.appendChild(el('div','sitem','<div class="top"><span class="nm">'+x.name+'</span>'+(x.tags||[]).map(t=>'<span class="pill">'+t+'</span>').join('')+'</div><div class="why">'+x.why+'</div>'),0));
+      rows.forEach(x=>csec.appendChild(el('div','sitem','<div class="top"><span class="nm">'+x.name+'</span>'+(x.tags||[]).map(t=>'<span class="pill">'+t+'</span>').join('')+'</div><div class="why">'+x.why+'</div>')));
     });
     b.appendChild(csec);
   }
@@ -1550,7 +1550,7 @@ function paintMarket(b){
   if((d.watch||[]).length){
     b.appendChild(el('h3','','👀 本周观察点(带判据)',0));
     const cw=el('div','card');
-    d.watch.forEach(w=>cw.appendChild(el('div','sitem','<div class="top"><span class="pill">'+w.d+'</span><span class="nm" style="font-size:13px">'+w.t+'</span></div><div class="why">'+w.n+'</div>'),0));
+    d.watch.forEach(w=>cw.appendChild(el('div','sitem','<div class="top"><span class="pill">'+w.d+'</span><span class="nm" style="font-size:13px">'+w.t+'</span></div><div class="why">'+w.n+'</div>')));
     b.appendChild(cw);
   }
   // 风险
