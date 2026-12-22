@@ -763,7 +763,7 @@ function isOwner(){return authed&&DBUSER&&String(DBUSER.email||'').toLowerCase()
    owner 返回 null 表示"展示全部"(owner 的破晓/燎原信号都是他体系的)。 */
 function myOpenCodes(){const s=new Set();(AUTOH||[]).forEach(h=>{if((h.shares||0)>0&&!h.sell_price)s.add(String(h.code).slice(-6))});(MYH||[]).forEach(h=>{if(!h.sell_price)s.add(String(h.code).slice(-6))});return s}
 function descNote(k){const t=stratDesc(k);return '<details class="dsc"><summary>ⓘ '+k+' 口径</summary><div class="dsc-b">'+t+'</div></details>'}
-function stratDesc(k){const m={'指星':'主仓中长期 · 全市场尖峰模型打分选股,叠加板块/支撑加分 · 过顶卖、反弹接回 · 持有周~数月,止损约-10%','燎原':'长期低频 · 沪深主板浓缩池,动量+资金启动 · 约持30天,5份滚动 · 硬扛不设止损','破晓':'隔日超短 · T尾盘买入、T1开盘卖出 · 冲高+1%止盈、-0.5%回撤卖 · 低迷场景空仓','打新':'新股申购 · 主板/创业板/科创板打新 · 中签上市后卖出','ETF':'主题方向 · 按板块强弱信号选ETF,仅供方向参考'};return m[k]||''}
+function stratDesc(k){const m={'指星':'主仓中长期 · 全市场尖峰模型打分选股,叠加板块/支撑加分 · 过顶卖、反弹接回 · 持有约20交易日(到期高抛),止损约-10%','燎原':'中期事件·低频 · 沪深主板浓缩池,动量+资金启动 · 约持20交易日,5份滚动 · 硬扛不设止损','破晓':'隔日超短 · T尾盘买入、T1开盘卖出 · 冲高+1%止盈、-0.5%回撤卖 · 低迷场景空仓','打新':'新股申购 · 主板/创业板/科创板打新 · 中签上市后卖出','ETF':'主题方向 · 按板块强弱信号选ETF,仅供方向参考'};return m[k]||''}
 /* -- 自选股跟踪(每用户) -- */
 /* 折叠开关: 点击切换下一个兄弟容器显隐 */
 function toggleList(btn){
@@ -831,7 +831,7 @@ function renderWatch(d){
   /* 加自选表单 */
   const form=el('div','card');
   form.appendChild(el('div','tier','+ 加自选(可从推荐池点「+」一键加入)',0));
-  form.appendChild(el('div','',`<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="wCode" class="fld" placeholder="代码" style="width:76px"><input id="wName" class="fld" placeholder="名称" style="flex:1;min-width:64px"><select id="wStrat" class="fld" style="flex:1;min-width:84px" title="必选: 决定用哪个战法的L1状态机给今日推荐"><option value="">— 选择战法(必填) —</option><option value="指星">指星·主仓中长期</option><option value="燎原">燎原·长期低频</option><option value="破晓">破晓·隔日超短</option><option value="打新">打新</option><option value="ETF">ETF</option></select><input id="wPrice" class="fld" placeholder="买入价" style="width:74px"><input id="wDate" class="fld" placeholder="买入日(留空=今天)" style="width:120px"><span class="minibtn">-</span></div><div style="display:flex;gap:6px;margin-top:6px"><input id="wShares" class="fld" placeholder="股数" style="width:76px"><button class="btn" id="wAdd" style="flex:1">+ 加入自选</button></div>`));
+  form.appendChild(el('div','',`<div style="display:flex;gap:6px;flex-wrap:wrap"><input id="wCode" class="fld" placeholder="代码" style="width:76px"><input id="wName" class="fld" placeholder="名称" style="flex:1;min-width:64px"><select id="wStrat" class="fld" style="flex:1;min-width:84px" title="必选: 决定用哪个战法的L1状态机给今日推荐"><option value="">— 选择战法(必填) —</option><option value="指星">指星·主仓中长期</option><option value="燎原">燎原·中期事件低频</option><option value="破晓">破晓·隔日超短</option><option value="打新">打新</option><option value="ETF">ETF</option></select><input id="wPrice" class="fld" placeholder="买入价" style="width:74px"><input id="wDate" class="fld" placeholder="买入日(留空=今天)" style="width:120px"><span class="minibtn">-</span></div><div style="display:flex;gap:6px;margin-top:6px"><input id="wShares" class="fld" placeholder="股数" style="width:76px"><button class="btn" id="wAdd" style="flex:1">+ 加入自选</button></div>`));
   b.appendChild(form);
   const open=MYH.filter(h=>!h.sell_price), closed=MYH.filter(h=>h.sell_price);
   /* 持仓中 */
@@ -1177,10 +1177,10 @@ const myo=isOwner()?null:myOpenCodes();
       body.appendChild(cpx);
     }
   }
-  /* 燎原·今日操作(长期低频·读前一晚信号) */
+  /* 燎原·今日操作(中期事件·低频·读前一晚信号) */
   if(authed){
     const ly=(d.liaoyuan||{});const lyb=ly.buy_signal;const lyrank=(ly.buy_rank_top5||[]).slice(0,5);const lysell=(ly.sell_signals||[]).filter(s=>inMy(s.code));
-    body.appendChild(el('div','tier','🔥 燎原 · 今日操作(长期低频)',0));
+    body.appendChild(el('div','tier','🔥 燎原 · 今日操作(中期事件·低频)',0));
     const cly=el('div','card');
     if(lyb||lyrank.length||lysell.length){
       if(lysell.length){
@@ -1234,8 +1234,8 @@ function renderStrategies(d, body){
   if(!(z.buy||[]).length){c1.appendChild(el('div','study-note',z.summary?('今日无新买入信号 · '+z.summary):'当日指星推荐未生成。',0))}
   if(z.buy&&z.buy.length){c1.appendChild(el('div','tier',(zsim?'🟢 模拟盘·推荐买入':'🟢 推荐买入'),0));z.buy.forEach(it=>{const h='<div class="top"><span class="nm">'+(NM(it.name,it.code))+'</span>'+bp(it.code)+'<span class="tag ok">'+(it.is_sim?'模拟盘买入':'买入')+'</span><span class="pill" style="color:var(--gold);font-weight:700" title="战法归属·来自指星引擎">指星</span>'+minibtn(it.code,it.name,0,'指星')+'</div><div class="why">'+(it.verdict||it.trigger||'')+'</div>';c1.appendChild(el('div','sitem',h))})}
   body.appendChild(c1);
-  /* -- 燎原(长期低频) -- */
-  body.appendChild(el('div','tier','2 燎原 · 长期低频(30天)'+(d._meta&&d._meta.liaoyuan?(' · 🕐 '+fmtTS(d._meta.liaoyuan)):''),0));
+  /* -- 燎原(中期事件·低频) -- */
+  body.appendChild(el('div','tier','2 燎原 · 中期事件·低频(20交易日)'+(d._meta&&d._meta.liaoyuan?(' · 🕐 '+fmtTS(d._meta.liaoyuan)):''),0));
   body.appendChild(el('div','',descNote('燎原'),0));
   const c2=el('div','card');
   const ly=d.liaoyuan||{};
@@ -1253,7 +1253,7 @@ function renderStrategies(d, body){
     c2.appendChild(tb);
     if(bsCode)c2.appendChild(el('div','study-note','Top5 已除去当日买入信号(见上), 避免同一只重复。',0));
   }
-  if(!ly.buy_signal&&!(ly.buy_rank_top5||[]).length)c2.appendChild(el('div','study-note','燎原为长期低频战法,当日无新买入信号。',0));
+  if(!ly.buy_signal&&!(ly.buy_rank_top5||[]).length)c2.appendChild(el('div','study-note','燎原为中期事件·低频战法,当日无新买入信号。',0));
   body.appendChild(c2);
   /* -- 破晓(隔日超短) -- */
   body.appendChild(el('div','tier','3 破晓 · 隔日超短(买尾盘→卖T+1)'+(d._meta&&d._meta.poxiao?(' · 🕐 '+fmtTS(d._meta.poxiao)):''),0));
@@ -1583,7 +1583,7 @@ function renderWarfare(){
 }
 function paintWarfare(b){
   const d=WG;b.innerHTML='';
-  b.appendChild(el('div','card','<div class="wg-top"><b>御龙诀·观星</b> <span class="mv-stance warn">'+d.version+'</span><span class="mv-date">口径更新 '+String(d.updated_at||'').slice(0,10)+'</span></div><div class="why">四战法 = 指星(主仓中长期) / 燎原(长期低频) / 破晓(隔日超短) / 打新。L2 日内做 T 与 ETF 只是叠加层与方向参考, 不是独立战法。<br>'+d.source_note+'</div>',0));
+  b.appendChild(el('div','card','<div class="wg-top"><b>御龙诀·观星</b> <span class="mv-stance warn">'+d.version+'</span><span class="mv-date">口径更新 '+String(d.updated_at||'').slice(0,10)+'</span></div><div class="why">四战法 = 指星(主仓中长期) / 燎原(中期事件·低频) / 破晓(隔日超短) / 打新。L2 日内做 T 与 ETF 只是叠加层与方向参考, 不是独立战法。<br>'+d.source_note+'</div>',0));
   const mkCard=it=>{
     const c=el('div','card wg-card');
     c.appendChild(el('div','','<div class="wg-h"><span class="wg-nm">'+it.name+'</span>'+(it.badge?('<span class="mv-st wait">'+it.badge+'</span>'):'')+'</div><div class="why wg-role">'+it.role+'</div>',0));
@@ -2408,6 +2408,7 @@ function paintReports(body,d){
 function renderAbout(){
   const b=$('aboutBody');b.innerHTML='';
     const VERSIONS=[
+    ['v2.1.8','12-22','战法 v9.5.4 定位重排: ①指星 HOLD 15→20 交易日（y10 模型自身峰值在 h20: top5 超额 h10 +0.83% / h20 +2.26% / h30 +1.40%; 2026 回放 T+20 超额 +2.94%、胜率 62.9%）②燎原改名「中期事件·低频」, HOLD 20 交易日封顶不再论证延长（20 日超额 −0.91%, 30 日 −1.88% 配对 t=−2.73, 40 日 −2.26% t=−2.30; 首次上榜落在 31-60 日的那 16% 票 20 日收益 −0.91%）③角色: 指星主仓(大)/燎原卫星(小)'],
     ['v2.1.7','12-20','战法 v9.4.4 上线: L2 做T 的「买卖背离值」阈值重定 —— 高抛 θ_hi 0.2803→0.3040 / 低吸 θ_lo −0.4713→−0.6050(全样本 5025 只×58 天响应面 R²=0.977 峰 (0.304,−0.605); 20 日窗增量 +7.32% vs 旧 +5.13%, 正超额 79.4% vs 71.7%)。同批统一费率口径 0.174% 往返(万1.2×2+印花万5+滑点万5×2, 旧 0.298% 把收益低估约 3pp), 最低佣金门槛 4.17 万元/笔。跨日状态机(10 日窗/等清仓/清仓即重入/槽内 2 份)留 v9.5.0 影子'],
     ['v2.1.6','12-19','看板加统计检验: 每行给出「超额=逐条减同期全市场等权」+ t 值, |t|<2 标「不显著」(噪声不当结论)。首版读数: 唯一显著为正的是已停用的旧指星 v8(191条, T+1 超额+0.57% t=3.05, T+20 +3.94% t=5.23); 现行指星 v9 29条全周期负超额(T+20 -5.1% t=-2.08 显著为负); 燎原 T+5 超额+1.41% t=2 勉强; 破晓 RF 300条 T+1 超额+0.22% t=0.95 不显著; 各新版本段 10-12 条, 无指示意义'],
     ['v2.1.5','12-19','体检页可视化: 准确率看板改成条形图(胜率条带 50% 中线 + 平均收益红绿字 + 大盘对比), 持仓行加距止损进度条(越短越危险)'],
