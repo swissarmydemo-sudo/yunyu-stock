@@ -884,17 +884,23 @@ function renderAutoH(cont,d,h,closed){
 }
 /* 战法槽位·资金网格 (owner专属·2026-11-10 Frank: 每战法3槽建仓+2份机动弹药·真实/模拟独立算·空槽显式"待买入"·机动资金显式标记·自选/复盘共用) */
 function _openedNames(list,w){return (list||[]).filter(h=>(h.shares||0)>0&&!h.sell_price&&String(h.strat||'').indexOf(w)>=0).map(h=>h.name||h.code)}
-function _slotCells(names,amma){
-  let s='';
-  for(let i=0;i<3;i++){const nm=names[i];s+= nm?('<span class="slotcell on">'+nm+'</span>'):('<span class="slotcell off">待买入</span>')}
-  if(amma!==false)s+='<span class="slotcell amma" title="机动资金 · 指星/燎原各2份, 不用于开新仓, 盯回踩过谷买">机动</span><span class="slotcell amma" title="机动资金 · 指星/燎原各2份, 不用于开新仓, 盯回踩过谷买">机动</span>';
+/* 2026-12-22 槽位配置(单一真源 data/capital_alloc.json, build_site 注入):
+   v9.5.4 定位重排后 = 指星 4槽+1机动(55%/每份11万) · 燎原 4槽+1机动(22%/每份4.4万) · 破晓 5份滚动(23%/每份4.6万)
+   原前端写死"3槽+2机动/破晓3份", 与资金安排已脱节(Frank 12-22 指出) */
+const SLOTCFG = (typeof {"zhixing":{"slots":4,"mobil":1,"per_fund":110000,"pct":55.0,"funds":5},"liaoyuan":{"slots":4,"mobil":1,"per_fund":44000,"pct":22.0,"funds":5},"poxiao":{"slots":5,"mobil":0,"per_fund":46000,"pct":23.0,"funds":5}}==='object' && {"zhixing":{"slots":4,"mobil":1,"per_fund":110000,"pct":55.0,"funds":5},"liaoyuan":{"slots":4,"mobil":1,"per_fund":44000,"pct":22.0,"funds":5},"poxiao":{"slots":5,"mobil":0,"per_fund":46000,"pct":23.0,"funds":5}}) ? {"zhixing":{"slots":4,"mobil":1,"per_fund":110000,"pct":55.0,"funds":5},"liaoyuan":{"slots":4,"mobil":1,"per_fund":44000,"pct":22.0,"funds":5},"poxiao":{"slots":5,"mobil":0,"per_fund":46000,"pct":23.0,"funds":5}} : {};
+function _cfg(k,fb){const c=SLOTCFG[k]||{};return {slots:(c.slots||fb.slots),mobil:(c.mobil!=null?c.mobil:fb.mobil),per_fund:c.per_fund,pct:c.pct};}
+function _slotCells(names,cfg){
+  const n=cfg.slots, m=cfg.mobil; let s='';
+  for(let i=0;i<n;i++){const nm=names[i];s+= nm?('<span class="slotcell on">'+nm+'</span>'):('<span class="slotcell off">待买入</span>')}
+  for(let i=0;i<m;i++)s+='<span class="slotcell amma" title="机动资金 · 不用于开新仓, 盯回踩过谷买">机动</span>';
   return s;
 }
-function _slotRow(wf,names,amma){
-  return `<div class="slotrow"><span class="slotwf">${wf}</span><span class="slots"${amma===false?' style="grid-template-columns:repeat(3,minmax(0,1fr))"':''}>${_slotCells(names,amma)}</span></div>`;
+function _slotRow(wf,names,cfg){
+  const total=cfg.slots+cfg.mobil;
+  return `<div class="slotrow"><span class="slotwf">${wf}</span><span class="slots" style="grid-template-columns:repeat(${total},minmax(0,1fr))">${_slotCells(names,cfg)}</span></div>`;
 }
-function _poxiaoholds(d){const a=((d&&d.poxiao&&d.poxiao.sell_today)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,3)}
-function _poxiaosimNames(d){const a=((d&&d.poxiao&&d.poxiao.sim_hold)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,3)}
+function _poxiaoholds(d){const a=((d&&d.poxiao&&d.poxiao.sell_today)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,5)}
+function _poxiaosimNames(d){const a=((d&&d.poxiao&&d.poxiao.sim_hold)||[]);return a.map(x=>(x&&(x.name||x.code))||'').filter(Boolean).slice(0,5)}
 function _daxinLine(d){
   const ap=(d&&d.daxin&&d.daxin.applied)||[]; if(!ap.length) return '暂无申购记录';
   const hot=ap.filter(r=>String(r.status||'').indexOf('中签')>=0||String(r.status||'').indexOf('申购中')>=0||r.won);
@@ -908,20 +914,22 @@ function slotsCardHTML(d){
   const wan=v=>(v==null?'---':((v/10000).toFixed(2)+'万'));
   let h='';
   // 真实盘: 指星/燎原/破晓(破晓=隔日T+1·展示昨买今卖当前持仓)
-  h+='<div class="slot-panels"><div class="slot-panel"><div class="slot-panel-hd">🏦 真实盘</div>'+_slotRow('指星',_openedNames(AUTOH,'指星'))+_slotRow('燎原',_openedNames(AUTOH,'燎原'))+_slotRow('破晓·3份',_openedNames(AUTOH,'破晓'),false);
+  h+='<div class="slot-panels"><div class="slot-panel"><div class="slot-panel-hd">🏦 真实盘</div>'+_slotRow('指星',_openedNames(AUTOH,'指星'),_cfg('zhixing',{slots:4,mobil:1}))+_slotRow('燎原',_openedNames(AUTOH,'燎原'),_cfg('liaoyuan',{slots:4,mobil:1}))+_slotRow('破晓·未实盘',_openedNames(AUTOH,'破晓'),{slots:3,mobil:0});
   const _pxsig=_poxiaoholds(d);
   if(_pxsig.length)h+='<div class="study-note">📡 破晓今日信号(小仓验证·<b>未实盘</b>, 非持仓): '+_pxsig.join(' / ')+'</div>';
   h+='<div class="study-note">💰 真实可用 · 兴业(指星/主仓) <b>'+yin(rc.xingye)+'</b> ｜ 东财增量(燎原/增量) <b>'+yin(rc.dfcf)+'</b>'+(ly.cash_left!=null?(' ｜ 燎原池 <b>¥'+ly.cash_left+'</b>'+(ly.funds?('('+ly.funds+'份)'):'')):'')+'</div>';
   // 模拟盘: 指星/燎原/破晓(2026-11-11 Frank: 模拟盘要含破晓槽位)
   h+='</div>';
   // 模拟盘: 指星/燎原/破晓(2026-11-11 Frank: 模拟盘要含破晓槽位)
-  h+='<div class="slot-panel"><div class="slot-panel-hd">📈 模拟盘</div>'+_slotRow('指星',_openedNames(SIH,'指星'))+_slotRow('燎原',_openedNames(SIH,'燎原'))+_slotRow('破晓·3份',_poxiaosimNames(d),false);
+  h+='<div class="slot-panel"><div class="slot-panel-hd">📈 模拟盘</div>'+_slotRow('指星',_openedNames(SIH,'指星'),_cfg('zhixing',{slots:4,mobil:1}))+_slotRow('燎原',_openedNames(SIH,'燎原'),_cfg('liaoyuan',{slots:4,mobil:1}))+_slotRow('破晓·5份',_poxiaosimNames(d),_cfg('poxiao',{slots:5,mobil:0}));
   {const _px=(d.poxiao||{}); if(_px.sim_cash!=null||_px.sim_per_fund!=null){h+='<div class="study-note">💰 破晓模拟 · 现金 <b>'+wan(_px.sim_cash)+'</b>'+( _px.sim_per_fund!=null?(' ｜ 每份 <b>¥'+Number(_px.sim_per_fund).toLocaleString('zh-CN')+'</b>'):'')+( _px.sim_funds_n!=null?(' ｜ '+_px.sim_funds_n+'份滚动'):'')+'</div>'}}
+  {const _zx=_cfg('zhixing',{slots:4,mobil:1}),_ly2=_cfg('liaoyuan',{slots:4,mobil:1}),_px2=_cfg('poxiao',{slots:5,mobil:0});
+   if(_zx.pct!=null||_ly2.pct!=null)h+='<div class="study-note">📐 资金安排(v9.5.4): 指星 <b>'+(_zx.pct||0)+'%</b>'+( _zx.per_fund?('(每份 ¥'+Number(_zx.per_fund).toLocaleString('zh-CN')+' · '+_zx.slots+'槽+'+_zx.mobil+'机动)'):'')+' ｜ 燎原 <b>'+(_ly2.pct||0)+'%</b>'+( _ly2.per_fund?('(每份 ¥'+Number(_ly2.per_fund).toLocaleString('zh-CN')+' · '+_ly2.slots+'槽+'+_ly2.mobil+'机动·卫星)'):'')+' ｜ 破晓 <b>'+(_px2.pct||0)+'%</b>'+( _px2.per_fund?('(每份 ¥'+Number(_px2.per_fund).toLocaleString('zh-CN')+' · '+_px2.slots+'份滚动)'):'')+'</div>'}
   if(ss.avail_balance!=null)h+='<div class="study-note">💰 模拟可用 <b>'+wan(ss.avail_balance)+'</b>（东财100万模拟盘共享账户）</div>';
   // 打新区
   h+='</div></div>';
   h+='<div class="slot-panel"><div class="slot-panel-hd">📋 打新</div><div class="study-note" style="margin:0">'+_daxinLine(d)+'</div></div>';
-  h+='<div class="slotlegend">🟩=持仓 · ⬜<span style="border:1px dashed;color:var(--dim);padding:0 2px">待买入</span>=空槽盯新票 · 🟡<span style="color:var(--gold)">机动资金</span>=指星/燎原各2份(破晓不用·不用于开新仓·盯回踩过谷买) · 破晓=资金均分3份(3等额槽·无机动·空=未实盘) · 模型信号另标「未实盘」 · 真实/模拟独立算</div>';
+  h+='<div class="slotlegend">🟩=持仓 · ⬜<span style="border:1px dashed;color:var(--dim);padding:0 2px">待买入</span>=空槽盯新票 · 🟡<span style="color:var(--gold)">机动资金</span>=指星/燎原各1份(v9.4.5 4槽+1机动·不用于开新仓·盯回踩过谷买) · 破晓=资金均分5份(5份滚动·无机动·空=未实盘) · 模型信号另标「未实盘」 · 真实/模拟独立算</div>';
   return '<div class="slotgrid">'+h+'</div>';
 }
 function renderOwnerSlots(b,d){
