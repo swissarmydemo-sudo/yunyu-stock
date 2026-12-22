@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-22 08:05",
- "version": "v9.5.1",
- "updated_at": "2026-12-22 08:10:00",
+ "as_of": "2026-12-22 08:11",
+ "version": "v9.5.2",
+ "updated_at": "2026-12-22 08:15:00",
  "source_note": "参数唯一权威 = data/algorithm_registry.json；本页由 scripts/build_warfare_guide.py 现读该表生成，改口径先改表。",
  "items": [
   {
