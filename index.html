@@ -412,12 +412,23 @@ details.dsc .dsc-b{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--d
 .bw b{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--dim);opacity:.5}
 .bw2{display:inline-block;width:52px;height:5px;background:var(--line);border-radius:3px;vertical-align:middle;margin-left:4px;overflow:hidden}
 .bw2 i{display:block;height:100%;border-radius:3px}
-.hr{display:flex;align-items:center;gap:6px;font-size:11.5px;margin:1px 0}
+.hr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:11.5px;margin:1px 0}
 .hr .hl{flex:0 0 44px;color:var(--dim);white-space:nowrap}
 .hr .bw{flex:0 0 88px;margin:0}
 .hr .hv{flex:0 0 96px}
 .hr .hv i{font-style:normal}
 .hr .hm{color:var(--dim);font-size:10.5px;white-space:nowrap}
+/* 2026-12-22 体检页看板: 手机端横向放不下(标签+条+胜率+超额 t 溢出右侧) → ≤480px 折成两行 */
+@media (max-width:480px){
+  .hr{gap:2px 6px}
+  .hr .hl{flex:0 0 38px}
+  .hr .bw{flex:1 1 56px;min-width:56px}
+  .hr .hv{flex:0 0 auto;margin-left:auto;text-align:right;white-space:nowrap}
+  .hr{margin:0;padding:3px 0}
+  .hr+.hr{border-top:1px dashed rgba(0,0,0,.05)}
+  .hr .hm{flex:1 0 100%;box-sizing:border-box;padding:1px 0 2px;white-space:normal;line-height:1.4;font-size:10px;text-align:right}
+  .as-sec{display:inline-block;margin:12px 0 2px;padding:1px 8px;border-left:3px solid var(--gold);font-weight:800;font-size:13px}
+}
 .sc-chart{width:100%;height:96px;display:block}
 .sc-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:4px}
 .sc-lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
@@ -1770,19 +1781,19 @@ async function renderCheckup(){
       if(ex){
         const ec=ex.avg>=0?'var(--bad)':'var(--ok)';
         const sig=ex.t!=null&&Math.abs(ex.t)>=2;
-        eh=`<span class="hm">超额 <i style="font-style:normal;color:${ec}">${ex.avg>=0?'+':''}${ex.avg}%</i> t=${ex.t==null?'—':ex.t}${sig?'':'<span style="opacity:.6"> 不显著</span>'}</span>`;
+        eh=`<span class="hm" style="${sig?'':'opacity:.55'}">超额 <i style="font-style:normal;color:${ec}">${ex.avg>=0?'+':''}${ex.avg}%</i> · t=${ex.t==null?'—':ex.t}${sig?' <span style="color:var(--gold)">●显著</span>':' <span style="opacity:.7">未过 t≥2</span>'}</span>`;
       }
       return `<div class="hr"><span class="hl">${lbl}</span>`+
         `<span class="bw"><i style="width:${w}%;background:var(--gold)"></i><b></b></span>`+
         `<span class="hv">${v.win}% <i style="color:${col}">${v.avg>=0?'+':''}${v.avg}%</i></span>`+eh+`</div>`;
     };
-    let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">按版本分段 · 胜率条(中线=50%) / 平均收益</span></h3>';
+    let t='<div class="card"><h3 style="margin:0 0 6px">📊 建议准确率看板 <span style="font-weight:400;font-size:11px;color:var(--dim)">按版本分段 · 胜率条(中线50%) · 平均收益 · 超额(减全市场等权)</span></h3>';
     ['指星','燎原','破晓'].forEach(st=>{
       const g=segs.filter(x=>x.s===st); if(!g.length)return;
-      t+=`<div style="margin-top:10px;font-weight:700;font-size:13px">${st}</div>`;
+      t+=`<div class="as-sec" style="display:block">${st}</div>`;
       g.forEach(x=>{
         if(!x.n){t+=`<div style="margin:4px 0 2px"><span style="color:var(--dim);font-size:11px">${x.v} · ${x.f.slice(5)} 起 · 暂无推荐</span></div>`;return}
-        t+=`<div style="margin:6px 0 2px"><span style="font-size:12px">${x.v}</span><span style="color:var(--dim);font-size:11px"> · ${x.f.slice(5)}~${x.t.slice(5)} · ${x.n}条</span></div>`;
+        t+=`<div style="margin:7px 0 1px"><span style="font-size:12px;font-weight:600">${x.v}</span><span style="color:var(--dim);font-size:11px"> ${x.f.slice(5)}~${x.t.slice(5)} · ${x.n}条</span></div>`;
         const ex=x.excess||{};
         t+=hrow('T+1','t1',x.t1,ex.t1)+hrow('T+5','t5',x.t5,ex.t5)+hrow('T+20','t20',x.t20,ex.t20);
         if(st==='破晓'&&x.o1)t+=`<div class="hr"><span class="hl">开盘卖</span><span class="hv">${x.o1.win}% <i style="color:${x.o1.avg>=0?'var(--bad)':'var(--ok)'}">${x.o1.avg>=0?'+':''}${x.o1.avg}%</i></span></div>`;
