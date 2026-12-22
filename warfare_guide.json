@@ -1,7 +1,7 @@
 {
- "as_of": "2026-12-22 07:40",
- "version": "v9.5.0",
- "updated_at": "2026-12-22 07:55:00",
+ "as_of": "2026-12-22 08:05",
+ "version": "v9.5.1",
+ "updated_at": "2026-12-22 08:10:00",
  "source_note": "参数唯一权威 = data/algorithm_registry.json；本页由 scripts/build_warfare_guide.py 现读该表生成，改口径先改表。",
  "items": [
   {
@@ -24,8 +24,8 @@
    "params": [
     {
      "k": "selection",
-     "v": "v9.4.3 体制闸v2+死区小仓: winsor±10%+3日确认; growth(确认)→y30·5份 / neutral_positive(0.03≤rs<0.06)→y30·2份 / defense(确认)→y10·5份 / **neutral 死区(其余)→y30·2份小仓, 候选按 b_atr 40~60分位(中波动Q3)筛…",
-     "eff": "2026-12-19"
+     "v": "v9.5.1 体制闸v2+死区小仓+**单 y10 模型(10~20日)**: winsor±10%+3日确认; growth(确认)→y10·4份 / neutral_positive(0.03≤rs<0.06)→y10·2份 / defense(确认)→y10·4份 / **neutral 死区(其余)→y10·2份小仓, 候选按 …",
+     "eff": "2026-12-22"
     },
     {
      "k": "position_gate",
