@@ -796,10 +796,12 @@ function renderWatch(d){
       (ht.rows||[]).forEach(r=>{
         const flag=(r.flags||[]).length?(' ⚠️ '+r.flags.join(' / ')):'';
         const cy=(r.cyq&&r.cyq.profit_pct!=null)?(' · 获利 '+r.cyq.profit_pct+'%'):'';
-        wrap.appendChild(el('div','sitem','<div class="top"><span class="pill">'+r.code+'</span><span class="nm">'+r.name+'</span><span class="num">'+r.price+' ('+(r.pct>=0?'+':'')+r.pct+'%)</span></div><div class="why">相对创业板 '+r.rel_vs_cyb+'pp · 浮盈 '+r.pnl_pct+'%'+cy+flag+'</div>'));
+        const srcTag=r.src&&r.src!=='持仓'?('['+r.src+'] '):'';
+        const pnl=(r.pnl_pct!=null?(' · 浮盈 '+r.pnl_pct+'%'):'');
+        wrap.appendChild(el('div','sitem','<div class="top"><span class="pill">'+r.code+'</span><span class="nm">'+srcTag+r.name+'</span><span class="num">'+r.price+' ('+(r.pct>=0?'+':'')+r.pct+'%)</span></div><div class="why">相对创业板 '+r.rel_vs_cyb+'pp'+pnl+cy+flag+'</div>'));
       });
       box.appendChild(wrap);
-      if(ht.date)box.appendChild(el('div','study-note','数据日 '+ht.date+' · 异常则进深度层(逐笔分档/盘口补单/大单明细)','0'));
+      if(ht.date)box.appendChild(el('div','study-note','数据日 '+ht.date+' · 覆盖持仓 + 当日三战法标的 · 异常则进深度层(逐笔分档/盘口补单/大单明细)','0'));
     }).catch(()=>{});
   })();
   b.appendChild(sectH3('🎒 我的仓位 · 跟踪买卖与盈亏', d, 'ret'));
