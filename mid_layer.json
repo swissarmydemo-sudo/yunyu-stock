@@ -1,16 +1,102 @@
 {
- "updated_at": "2026-12-23 09:37",
+ "updated_at": "2026-12-23 09:42",
  "summary": {
   "n_funds_note": "持仓明细按账号存云端(登录后可见), 此处不落公开文件"
  },
+ "layer_flow": {
+  "scene": "分化修复",
+  "direction": "不流转",
+  "emoji": "⏸️",
+  "flow_pct": 0.0,
+  "modifier": "中性场景,维持现状",
+  "schedule": "无需流转",
+  "stock_target": 0.45,
+  "confidence": 0.5941641892225054,
+  "best_asset_predicted": "货币",
+  "layer_class": "neutral"
+ },
+ "dca": [
+  {
+   "name": "易方达黄金ETF联接C",
+   "cycle": "每周四",
+   "state": "进行中",
+   "asset_group": "黄金",
+   "suggested_action": "⏸️ 维持",
+   "suggested_adjust": "不变",
+   "reason": "现金为王，黄金作为底仓保留 (场景:分化修复)"
+  },
+  {
+   "name": "广发安泽短债债券C",
+   "cycle": "每周三",
+   "state": "进行中",
+   "asset_group": "债券",
+   "suggested_action": "⚠️ 减小",
+   "suggested_adjust": "-30%",
+   "reason": "货币最优，短债可适当减量 (场景:分化修复)"
+  },
+  {
+   "name": "全球精选100",
+   "cycle": "每周二",
+   "state": "进行中",
+   "asset_group": "混合分散",
+   "suggested_action": "⚠️ 减小",
+   "suggested_adjust": "-30%",
+   "reason": "现金为王，全球适当减量 (场景:分化修复)"
+  },
+  {
+   "name": "招商瑞恒一年持有期混合A",
+   "cycle": "每周四",
+   "state": "进行中",
+   "asset_group": "混合分散",
+   "suggested_action": "⚠️ 减小",
+   "suggested_adjust": "-30%",
+   "reason": "现金优先，混合基金适当减量 (场景:分化修复)"
+  },
+  {
+   "name": "广发纳斯达克100ETF联接A",
+   "cycle": "每周二",
+   "state": "进行中",
+   "asset_group": "股票",
+   "suggested_action": "⚠️ 缩小",
+   "suggested_adjust": "-50%",
+   "reason": "现金为王，纳指大减量 (场景:分化修复)"
+  },
+  {
+   "name": "天弘沪深300ETF联接A",
+   "cycle": "每周二",
+   "state": "进行中",
+   "asset_group": "股票",
+   "suggested_action": "⚠️ 缩小",
+   "suggested_adjust": "-50%",
+   "reason": "现金为王，沪深300大减量 (场景:分化修复)"
+  },
+  {
+   "name": "财通成长优选C(已暂停)",
+   "cycle": "(已暂停)",
+   "state": "已暂停",
+   "asset_group": "股票",
+   "suggested_action": "🔒 保持暂停",
+   "suggested_adjust": "",
+   "reason": "未到全面牛市，不急于恢复 (场景:分化修复)"
+  },
+  {
+   "name": "前海开源恒远灵活配置混合(已暂停)",
+   "cycle": "(已暂停)",
+   "state": "已暂停",
+   "asset_group": "混合分散",
+   "suggested_action": "🔒 保持暂停",
+   "suggested_adjust": "",
+   "reason": "混合分散非最强信号，暂不恢复 (场景:分化修复)"
+  }
+ ],
  "alloc": {
-  "scene": "震荡",
+  "scene": "分化修复",
   "weights": {
-   "债券": 0.08774176891439375,
-   "货币": 0.28280879403019876,
-   "混合分散": 0.0911626181988979,
-   "黄金": 0.18828681885650958,
-   "股票": 0.35
+   "债券": 0.014330242503700295,
+   "货币": 0.4225569720958394,
+   "混合分散": 0.017346117376998867,
+   "黄金": 0.09576666802346144,
+   "股票": 0.45
   },
   "stop_loss": {
    "enabled": true,
@@ -23,7 +109,7 @@
    "in_cooldown": [],
    "note": "规则八·丙: 冷却中的标的权重临时并入短债, 到期按当期八·乙权重买回"
   },
-  "timestamp": "2026-12-23 09:22"
+  "timestamp": "2026-12-23 09:42"
  },
  "stop_rules": {
   "enabled": true,
