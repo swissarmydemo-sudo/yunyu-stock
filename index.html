@@ -2134,6 +2134,27 @@ function paintMidLayer(b){
   });
   b.appendChild(el('div','',h,0));
 
+  /* 顶层↔中层 资金互转 */
+  const lf=d.layer_flow||{};
+  b.appendChild(el('h3','','🔄 顶层 ↔ 中层 资金互转',0));
+  const dirc=(lf.direction==='中层→顶层')?'🆙 中层 → 顶层（回流加仓股票）':(lf.direction==='顶层→中层'?'🛡️ 顶层 → 中层（避险）':'⏸️ 不流转（中性场景，维持现状）');
+  b.appendChild(el('div','card',
+    '<div class="study-note">场景 <b>'+(lf.scene||a.scene||'—')+'</b> · 层级分类 <b>'+(lf.layer_class||'—')+'</b> · 目标股票仓位 <b>'+pct(lf.stock_target)+'</b></div>'
+    +'<div style="margin:8px 0;font-size:15px"><b>'+dirc+'</b>　流转比例 <b style="color:var(--gold)">'+pct(lf.flow_pct)+'</b></div>'
+    +'<div class="why">节奏：'+(lf.schedule||'—')+'　·　修正：'+(lf.modifier||'—')+'　·　基金观星最优 <b>'+(lf.best_asset_predicted||'—')+'</b> 置信度 '+(lf.confidence!=null?(lf.confidence*100).toFixed(1)+'%':'—')+'</div>'
+    +'<div class="why">规则：防守场景 顶层→中层（降股票敞口）；进攻场景 中层→顶层（回流加仓）；极端防守几乎全转中层；中性不流转。受基金 T+N 结算约束（2~4 天阶梯）。</div>',0));
+
+  /* 定投建议 */
+  if((d.dca||[]).length){
+    b.appendChild(el('h3','','💰 中层定投建议（基金观星 → 8 只定投）',0));
+    let dh='<div class="card"><table><tr><th>品种</th><th>周期</th><th>状态</th><th>建议</th><th>调整</th><th>理由</th></tr>';
+    (d.dca||[]).forEach(x=>{
+      dh+='<tr><td>'+x.name+'</td><td>'+(x.cycle||'—')+'</td><td>'+(x.state||'—')+'</td><td>'+x.suggested_action+'</td><td>'+(x.suggested_adjust||'—')+'</td><td style="font-size:12px;color:var(--dim)">'+(x.reason||'')+'</td></tr>';
+    });
+    dh+='</table></div>';
+    b.appendChild(el('div','',dh,0));
+  }
+
   /* 八·丙 止损 */
   const sr=d.stop_rules||{}, sl=a.stop_loss||{};
   b.appendChild(el('h3','','🛡️ 规则八·丙 单资产回撤止损',0));
