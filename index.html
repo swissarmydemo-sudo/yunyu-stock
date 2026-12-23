@@ -2100,8 +2100,13 @@ function paintMidLayer(b){
   b.appendChild(el('h3','','💼 中层持仓',0));
   const sm=d.summary||{};
   if(!authed){
-    b.appendChild(gateCard({icon:'🏦',title:'登录后查看中层持仓',sub:'支付宝基金 14 只 + 银行积存金',
-      points:['真实成本 / 份额 / 浮盈（脱离手工录值）','对应八·乙 目标比例与八·丙 止损状态']}));
+    b.appendChild(gateCard({icon:'🏦',title:'登录后查看我的中层持仓',sub:'中层持仓按账号隔离：每个用户只看自己的基金配置',
+      points:['主账号：支付宝基金 14 只 + 银行积存金','其他账号：自己的基金配置（不共享）']}));
+    return;
+  }
+  if(!isOwner()){
+    b.appendChild(gateCard({icon:'🏦',title:'中层持仓按账号隔离',sub:'这是主账号的基金配置，其他账号不可见',
+      points:['上面的规则八 / 八·乙 / 八·丙 与基金观星比例对所有账号通用','你的基金清单还没登记（后续可自行登记你的基金）']}));
     return;
   }
   let hh='<div class="card"><div class="study-note">总资产 '+num(sm.total_assets)+' · 持有收益 '+num(sm.holding_pnl)+' · 累计收益 '+num(sm.cumulative_pnl)+' · '+sm.n_funds+' 只基金'+(sm.updated?' · 更新 '+(sm.updated||'').slice(0,10):'')+'</div>'
