@@ -724,8 +724,9 @@ function boardOf(code){
 function bp(code){const b=boardOf(code);return b?`<span class="board">${b}</span>`:''}
 function minibtn(code,name,price,strat){const c=String(code).replace(/\D/g,'').slice(-6);if(!c||c.length!==6)return'';return`<span class="minibtn" onclick="addHolding('${c}','${String(name||'').replace(/'/g,'')}','${price||0}','${String(strat||'').replace(/'/g,'')}')">＋</span>`}
 /* -- 每账号持仓(云端) -- */
-async function loadHoldings(){MYH=[];AUTOH=[];FB=[];DREV={};if(!(DB&&DBUSER))return;try{const{data}=await DB.from(HSTORE).select('data').eq('id',DBUSER.id).maybeSingle();const dd=data&&data.data;MYH=(dd&&dd.holdings)||[];AUTOH=(dd&&dd.auto_holdings)||[];SIH=(dd&&dd.auto_holdings_sim)||[];SIMSUM=(dd&&dd.sim_summary)||{};L1T=(dd&&dd.l1_today)||{};DREV=(dd&&dd.daily_reviews)||{};FB=(dd&&dd.feedback)||[]}catch(e){MYH=[];AUTOH=[];FB=[];DREV={}}}
-async function saveHoldings(){if(!(DB&&DBUSER))return;try{let prev={};const{data}=await DB.from(HSTORE).select('data').eq('id',DBUSER.id).maybeSingle();if(data&&data.data)prev=data.data;await DB.from(HSTORE).upsert({id:DBUSER.id,data:{...prev,holdings:MYH,auto_holdings:AUTOH,feedback:FB},updated_at:new Date().toISOString()},{onConflict:'id'})}catch(e){console.log(e)}}
+let MYMID=[];
+async function loadHoldings(){MYH=[];AUTOH=[];FB=[];DREV={};if(!(DB&&DBUSER))return;try{const{data}=await DB.from(HSTORE).select('data').eq('id',DBUSER.id).maybeSingle();const dd=data&&data.data;MYH=(dd&&dd.holdings)||[];MYMID=(dd&&dd.mid_funds)||[];AUTOH=(dd&&dd.auto_holdings)||[];SIH=(dd&&dd.auto_holdings_sim)||[];SIMSUM=(dd&&dd.sim_summary)||{};L1T=(dd&&dd.l1_today)||{};DREV=(dd&&dd.daily_reviews)||{};FB=(dd&&dd.feedback)||[]}catch(e){MYH=[];AUTOH=[];FB=[];DREV={}}}
+async function saveHoldings(){if(!(DB&&DBUSER))return;try{let prev={};const{data}=await DB.from(HSTORE).select('data').eq('id',DBUSER.id).maybeSingle();if(data&&data.data)prev=data.data;await DB.from(HSTORE).upsert({id:DBUSER.id,data:{...prev,holdings:MYH,auto_holdings:AUTOH,feedback:FB,mid_funds:MYMID},updated_at:new Date().toISOString()},{onConflict:'id'})}catch(e){console.log(e)}}
 function addHolding(code,name,price,strat){
   if(!authed){openAuth();return}
   const c=String(code).replace(/\D/g,'').slice(-6);if(c.length!==6){toast('代码无效');return}
@@ -2048,6 +2049,68 @@ function renderMidLayer(){
   fetch('mid_layer.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{MLD=d;paintMidLayer(b)})
    .catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});
 }
+/* ===== 🏦 我的中层基金(每账号云端·2026-12-23) ===== */
+const NAVC={};
+function navFetch(code){
+  return new Promise(res=>{
+    if(NAVC[code])return res(NAVC[code]);
+    let done=false;
+    const t=setTimeout(()=>{if(!done){done=true;window.jsonpgz=null;res(null)}},5000);
+    window.jsonpgz=o=>{done=true;clearTimeout(t);NAVC[code]=o;res(o)};
+    const sc=document.createElement('script');
+    sc.src='https://fundgz.1234567.com.cn/js/'+code+'.js?rt='+Date.now();
+    sc.onerror=()=>{done=true;clearTimeout(t);res(null)};
+    document.head.appendChild(sc);
+    setTimeout(()=>{try{sc.remove()}catch(e){}},6000);
+  });
+}
+async function renderMidFunds(b){
+  const wrap=el('div','card');
+  wrap.innerHTML='<div class="study-note">🏦 我的中层基金 · 每账号独立（存云端 stock_holdings.mid_funds）· 净值取自天天基金</div>';
+  const tb=el('div','');
+  const btnRow=el('div','','<button class="btn" id="mfAdd">＋ 登记基金</button> <span style="font-size:11px;color:var(--dim)">份额 × 净值 = 市值；成本 = 每份成本价</span>');
+  wrap.appendChild(tb);wrap.appendChild(btnRow);
+  b.appendChild(wrap);
+  const list=MYMID.slice().sort((x,y)=>0);
+  if(!list.length){tb.appendChild(el('div','study-note','还没有登记基金。点「＋ 登记基金」填代码/份额/成本。',0));}
+  const rows=list.map(f=>({f,nav:null}));
+  tb.innerHTML='<table><tr><th>基金</th><th>代码</th><th>份额</th><th>成本</th><th>净值</th><th>市值</th><th>持有收益</th><th></th></tr>'
+    + rows.map((r,i)=>'<tr id="mfrow'+i+'"><td>'+r.f.name+'</td><td class="sc-code">'+r.f.code+'</td><td>'+(+r.f.shares||0).toFixed(2)+'</td><td>'+(+r.f.cost||0).toFixed(4)+'</td>'
+      +'<td class="mfnav" data-i="'+i+'">…</td><td class="mfmv" data-i="'+i+'">…</td><td class="mfpv" data-i="'+i+'">…</td>'
+      +'<td><span class="minibtn" onclick="delMidFund(\''+r.f.code+'\')">✕</span></td></tr>').join('')+'</table>';
+  let sumMv=0,sumCost=0;
+  for(const [i,r] of rows.entries()){
+    const o=await navFetch(r.f.code);
+    const nav=o?(+o.dwjz||+o.gsz||0):0;
+    r.nav=nav;
+    const mv=nav*(+r.f.shares||0), cst=(+r.f.cost||0)*(+r.f.shares||0);
+    sumMv+=mv;sumCost+=cst;
+    const nv=document.querySelector('.mfnav[data-i="'+i+'"]');if(nv)nv.textContent=nav?nav.toFixed(4):'—';
+    const mve=document.querySelector('.mfmv[data-i="'+i+'"]');if(mve)mve.textContent=mv?mv.toFixed(0):'—';
+    const pve=document.querySelector('.mfpv[data-i="'+i+'"]');if(pve){
+      if(cst>0&&mv>0){const p=(mv/cst-1)*100;pve.textContent=(mv-cst>=0?'+':'')+(mv-cst).toFixed(0)+' ('+p.toFixed(1)+'%)';pve.style.color=p<0?'var(--bad)':'var(--ok)';}
+      else pve.textContent='—';
+    }
+  }
+  if(rows.length&&sumMv>0){
+    tb.appendChild(el('div','study-note','合计市值 '+sumMv.toFixed(0)+' · 成本 '+sumCost.toFixed(0)+' · 持有收益 '+(sumMv-sumCost).toFixed(0)+' ('+((sumMv/sumCost-1)*100).toFixed(1)+'%)',0));
+  }
+  const addBtn=$('mfAdd');
+  if(addBtn)addBtn.onclick=()=>{
+    const code=(prompt('基金代码(6位):')||'').replace(/\D/g,'').slice(0,6);if(code.length!==6)return;
+    const name=(prompt('基金名称(可留空):')||'').trim()||code;
+    const shares=parseFloat(prompt('份额(份):')||'0')||0;
+    const cost=parseFloat(prompt('每份成本(元):')||'0')||0;
+    MYMID=MYMID.filter(x=>String(x.code)!==code);
+    MYMID.push({code,name,shares,cost});
+    saveHoldings().then(()=>{delete NAVC[code];showTab('midlayer')});toast('已登记');
+  };
+}
+function delMidFund(code){
+  if(!confirm('删除 '+code+' 的中层基金登记？'))return;
+  MYMID=MYMID.filter(x=>String(x.code)!==code);
+  saveHoldings().then(()=>showTab('midlayer'));toast('已删除');
+}
 function paintMidLayer(b){
   const d=MLD;b.innerHTML='';
   const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
@@ -2100,15 +2163,12 @@ function paintMidLayer(b){
   b.appendChild(el('h3','','💼 中层持仓',0));
   const sm=d.summary||{};
   if(!authed){
-    b.appendChild(gateCard({icon:'🏦',title:'登录后查看我的中层持仓',sub:'中层持仓按账号隔离：每个用户只看自己的基金配置',
-      points:['主账号：支付宝基金 14 只 + 银行积存金','其他账号：自己的基金配置（不共享）']}));
+    b.appendChild(gateCard({icon:'🏦',title:'登录后管理我的中层基金',sub:'中层持仓按账号隔离：每个用户只看自己的基金配置',
+      points:['登记基金代码 + 份额 + 成本 → 自动算市值/浮盈（净值取自天天基金）','规则八 / 八·乙 / 八·丙 与基金观星比例对所有账号通用']}));
     return;
   }
-  if(!isOwner()){
-    b.appendChild(gateCard({icon:'🏦',title:'中层持仓按账号隔离',sub:'这是主账号的基金配置，其他账号不可见',
-      points:['上面的规则八 / 八·乙 / 八·丙 与基金观星比例对所有账号通用','你的基金清单还没登记（后续可自行登记你的基金）']}));
-    return;
-  }
+  renderMidFunds(b);
+  return;
   let hh='<div class="card"><div class="study-note">总资产 '+num(sm.total_assets)+' · 持有收益 '+num(sm.holding_pnl)+' · 累计收益 '+num(sm.cumulative_pnl)+' · '+sm.n_funds+' 只基金'+(sm.updated?' · 更新 '+(sm.updated||'').slice(0,10):'')+'</div>'
     +'<table><tr><th>基金</th><th>代码</th><th>市值</th><th>成本</th><th>持有收益</th></tr>';
   (d.funds||[]).forEach(f=>{
