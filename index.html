@@ -2050,19 +2050,11 @@ function renderMidLayer(){
    .catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});
 }
 /* ===== 🏦 我的中层基金(每账号云端·2026-12-23) ===== */
-const NAVC={};
-function navFetch(code){
-  return new Promise(res=>{
-    if(NAVC[code])return res(NAVC[code]);
-    let done=false;
-    const t=setTimeout(()=>{if(!done){done=true;window.jsonpgz=null;res(null)}},5000);
-    window.jsonpgz=o=>{done=true;clearTimeout(t);NAVC[code]=o;res(o)};
-    const sc=document.createElement('script');
-    sc.src='https://fundgz.1234567.com.cn/js/'+code+'.js?rt='+Date.now();
-    sc.onerror=()=>{done=true;clearTimeout(t);res(null)};
-    document.head.appendChild(sc);
-    setTimeout(()=>{try{sc.remove()}catch(e){}},6000);
-  });
+let NAVT=null;
+async function navTable(){
+  if(NAVT)return NAVT;
+  try{const r=await fetch('fund_nav.json',{cache:'no-store'});NAVT=await r.json()}catch(e){NAVT={}}
+  return NAVT;
 }
 async function renderMidFunds(b){
   const wrap=el('div','card');
@@ -2079,13 +2071,14 @@ async function renderMidFunds(b){
       +'<td class="mfnav" data-i="'+i+'">…</td><td class="mfmv" data-i="'+i+'">…</td><td class="mfpv" data-i="'+i+'">…</td>'
       +'<td><span class="minibtn" onclick="delMidFund(\''+r.f.code+'\')">✕</span></td></tr>').join('')+'</table>';
   let sumMv=0,sumCost=0;
+  const nt=await navTable();
   for(const [i,r] of rows.entries()){
-    const o=await navFetch(r.f.code);
-    const nav=o?(+o.dwjz||+o.gsz||0):0;
+    const o=nt[r.f.code];
+    const nav=o?(+o.nav||0):0;
     r.nav=nav;
     const mv=nav*(+r.f.shares||0), cst=(+r.f.cost||0)*(+r.f.shares||0);
     sumMv+=mv;sumCost+=cst;
-    const nv=document.querySelector('.mfnav[data-i="'+i+'"]');if(nv)nv.textContent=nav?nav.toFixed(4):'—';
+    const nv=document.querySelector('.mfnav[data-i="'+i+'"]');if(nv)nv.textContent=nav?nav.toFixed(4)+((o&&o.nav_date)?(' ('+String(o.nav_date).slice(5)+')'):''):'—';
     const mve=document.querySelector('.mfmv[data-i="'+i+'"]');if(mve)mve.textContent=mv?mv.toFixed(0):'—';
     const pve=document.querySelector('.mfpv[data-i="'+i+'"]');if(pve){
       if(cst>0&&mv>0){const p=(mv/cst-1)*100;pve.textContent=(mv-cst>=0?'+':'')+(mv-cst).toFixed(0)+' ('+p.toFixed(1)+'%)';pve.style.color=p<0?'var(--bad)':'var(--ok)';}
@@ -2103,7 +2096,7 @@ async function renderMidFunds(b){
     const cost=parseFloat(prompt('每份成本(元):')||'0')||0;
     MYMID=MYMID.filter(x=>String(x.code)!==code);
     MYMID.push({code,name,shares,cost});
-    saveHoldings().then(()=>{delete NAVC[code];showTab('midlayer')});toast('已登记');
+    saveHoldings().then(()=>{NAVT=null;showTab('midlayer')});toast('已登记');
   };
 }
 function delMidFund(code){
