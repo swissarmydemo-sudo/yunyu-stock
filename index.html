@@ -556,6 +556,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
     <button data-tab="vol">🌡️ 风险状态</button>
     <button data-tab="policy">📋 政策</button>
     <button data-tab="warfare">📖 战法说明</button>
+    <button data-tab="midlayer">🏦 中层</button>
     <button data-tab="research">📚 研究</button>
     <button data-tab="feedback">💬 建议</button>
     <button data-tab="about">ⓘ 关于</button>
@@ -581,6 +582,7 @@ tbody tr:nth-child(even) td{background:oklch(.5 0 0/.035)}
   <div id="tab-vol" class="hidden"><div id="volBody"></div></div>
   <div id="tab-policy" class="hidden"><div id="policyBody"></div></div>
   <div id="tab-warfare" class="hidden"><div id="warfareBody"></div></div>
+  <div id="tab-midlayer" class="hidden"><div id="midlayerBody"></div></div>
   <div id="tab-history" class="hidden">
     <div class="datebar">
       <button class="btn ghost" id="histPrev">← 前一日</button>
@@ -1645,7 +1647,7 @@ function showTab(t){
   CUR=t;
   document.querySelectorAll('#navTabs button,#navMore button,#bnav button[data-tab],#bnavSheet button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const _bm=$('bnavMore');if(_bm)_bm.classList.toggle('on',['today','strategy','sdm','review','watch'].indexOf(t)<0);
-  ['today','market','strategy','watch','sdm','history','review','dd','checkup','scene','vol','policy','warfare','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+  ['today','market','strategy','watch','sdm','history','review','dd','checkup','scene','vol','policy','warfare','midlayer','research','feedback','about'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
   if(t==='today')renderToday();
   if(t==='market')renderMarket();
   if(t==='strategy')renderToday();
@@ -1658,6 +1660,7 @@ function showTab(t){
   if(t==='scene')renderScene();
   if(t==='vol')renderVol();
   if(t==='policy')renderPolicy();
+  if(t==='midlayer')renderMidLayer();
   if(t==='warfare')renderWarfare();
   if(t==='research')renderResearch();
   if(t==='feedback')renderFeedback();
@@ -2036,6 +2039,84 @@ function renderDDMatrix(){
   if(wrap.scrollWidth>wrap.clientWidth+4){const hint=document.createElement('div');hint.style.cssText='color:var(--dim);font-size:11.5px;padding:0 2px 4px';hint.textContent='↔ 表格可左右滑动查看更多列';b.appendChild(hint);}
 }
 
+/* ===== 🏦 中层管理体系 (2026-12-23 新增: 规则八 / 八·乙 / 八·丙 + 基金观星) ===== */
+let MLD=null;
+function renderMidLayer(){
+  const b=$('midlayerBody');if(!b)return;
+  if(MLD){paintMidLayer(b);return}
+  b.innerHTML='<div class="card" style="padding:30px;text-align:center;color:var(--dim)">🏦 加载中层管理体系…</div>';
+  fetch('mid_layer.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{MLD=d;paintMidLayer(b)})
+   .catch(e=>{b.innerHTML='<div class="card" style="color:var(--bad)">加载失败：'+e+'</div>'});
+}
+function paintMidLayer(b){
+  const d=MLD;b.innerHTML='';
+  const pct=x=>x==null?'—':(x*100).toFixed(1)+'%';
+  const num=(x,n)=>x==null?'—':(+x).toFixed(n==null?2:n);
+
+  b.appendChild(el('div','card',
+    '<div class="wg-top"><b>🏦 中层管理体系</b><span class="mv-date">数据 '+String(d.updated_at||'')+'</span></div>'
+    +'<div class="why">中层 = 支付宝基金 14 只 + 银行积存金 + 投顾。三件规则：<b>规则八</b> 穿透扩容 · <b>规则八·乙</b> 基金观星→大类比例 · <b>规则八·丙</b> 单资产回撤止损。</div>',0));
+
+  /* 三件规则 */
+  b.appendChild(el('h3','','📐 三条规则',0));
+  (d.rules||[]).forEach(r=>{
+    b.appendChild(el('div','card',
+      '<div class="wg-h"><span class="wg-nm">'+r.id+' · '+r.name+'</span></div><div class="why">'+r.desc+'</div>',0));
+  });
+
+  /* 基金观星 → 大类配置 */
+  const a=d.alloc||{};
+  b.appendChild(el('h3','','🔭 基金观星 → 中层大类配置',0));
+  const gx=d.fund_guanxing||{};
+  let h='<div class="card"><div class="study-note">观星场景：<b style="color:var(--gold)">'+(a.scene||'—')+'</b> · 模型 '+gx.version+'（'+gx.model_type+'，训练 '+(gx.train_date||'').slice(0,10)+'，cv '+num(gx.cv_mean,4)+'，较基线 +'+num(gx.improvement_pp,2)+'pp）'+(a.timestamp?' · 计算于 '+a.timestamp:'')+'</div>';
+  const w=a.weights||{};
+  const order=['股票','黄金','混合分散','债券','货币'];
+  const cols=['var(--gold)','#d9a441','#7aa2d4','#5aa9e6','#8fbf8f'];
+  order.forEach((k,i)=>{
+    const v=w[k];
+    h+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+k+'</span><span style="color:var(--dim)">'+pct(v)+'</span></div>'+_bar(v||0,cols[i])+'</div>';
+  });
+  b.appendChild(el('div','',h,0));
+
+  /* 八·丙 止损 */
+  const sr=d.stop_rules||{}, sl=a.stop_loss||{};
+  b.appendChild(el('h3','','🛡️ 规则八·丙 单资产回撤止损',0));
+  const cool=(sr.in_cooldown&&Object.keys(sr.in_cooldown).length)||0;
+  b.appendChild(el('div','card',
+    '<div class="study-note">阈值 <b>−'+(sr.threshold*100).toFixed(0)+'%</b>（自生效日 '+sr.effective_date+' 起算峰值） · 冷却 <b>'+sr.cooldown_days+' 个交易日</b> · 停车 <b>'+((sr.parking||{}).name||'')+' '+((sr.parking||{}).code||'')+'</b> · 状态 <b style="color:'+(cool?'var(--bad)':'var(--ok)')+'">'+(sr.enabled?(cool?('冷却中 '+cool+' 只'):'正常 · 无冷却'):'已停用')+'</b></div>'
+    +'<div class="why">短债 / 纯债 / 货币类不止损；存量深套 8 只不追补触发（生效日起算峰值）。只给建议不自动下单。</div>',0));
+  const bt=d.backtest||{};
+  if(bt.baseline&&bt.rule_10_21){
+    const A=bt.baseline,C=bt.rule_10_21;
+    b.appendChild(el('div','card',
+      '<div class="study-note">回测 652 天 / 7 只基金（2024-04-18~2026-12-22）</div>'
+      +'<table><tr><th>方案</th><th>年化</th><th>夏普</th><th>最大回撤</th><th>卡玛</th></tr>'
+      +'<tr><td>买入持有</td><td>'+num(A.cagr)+'%</td><td>'+num(A.sharpe)+'</td><td style="color:var(--bad)">'+num(A.mdd)+'%</td><td>'+num(A.calmar)+'</td></tr>'
+      +'<tr><td><b>+止损 10%/21天</b></td><td>'+num(C.cagr)+'%</td><td style="color:var(--ok)"><b>'+num(C.sharpe)+'</b></td><td style="color:var(--ok)"><b>'+num(C.mdd)+'%</b></td><td><b>'+num(C.calmar)+'</b></td></tr></table>'
+      +'<div class="study-note">⚠️ '+(bt.caveat||'')+'</div>',0));
+  }
+
+  /* 中层持仓 */
+  b.appendChild(el('h3','','💼 中层持仓',0));
+  const sm=d.summary||{};
+  if(!authed){
+    b.appendChild(gateCard({icon:'🏦',title:'登录后查看中层持仓',sub:'支付宝基金 14 只 + 银行积存金',
+      points:['真实成本 / 份额 / 浮盈（脱离手工录值）','对应八·乙 目标比例与八·丙 止损状态']}));
+    return;
+  }
+  let hh='<div class="card"><div class="study-note">总资产 '+num(sm.total_assets)+' · 持有收益 '+num(sm.holding_pnl)+' · 累计收益 '+num(sm.cumulative_pnl)+' · '+sm.n_funds+' 只基金'+(sm.updated?' · 更新 '+(sm.updated||'').slice(0,10):'')+'</div>'
+    +'<table><tr><th>基金</th><th>代码</th><th>市值</th><th>成本</th><th>持有收益</th></tr>';
+  (d.funds||[]).forEach(f=>{
+    const c=(f.pnl_pct||0)<0?'var(--bad)':'var(--ok)';
+    hh+='<tr><td>'+f.name+'</td><td class="sc-code">'+f.code+'</td><td>'+num(f.value)+'</td><td>'+num(f.cost)+'</td>'
+      +'<td style="color:'+c+'">'+num(f.pnl)+' ('+(f.pnl_pct==null?'—':(+f.pnl_pct).toFixed(1)+'%')+')</td></tr>';
+  });
+  hh+='</table>';
+  const bg=sm.bank_gold||{};
+  if(bg.total_amount)hh+='<div class="study-note">银行积存金 '+num(bg.total_grams,4)+' 克 · '+num(bg.total_amount)+' 元 · 持有收益 '+num(bg.holding_pnl)+' ('+num(bg.holding_pnl_pct)+'%)</div>';
+  hh+='</div>';
+  b.appendChild(el('div','',hh,0));
+}
 function renderPolicy(){
   const b=$('policyBody');if(!b)return;
   if(!authed){b.innerHTML='';b.appendChild(gateCard({icon:'📋',title:'登录后查看政策动向',sub:'政策新闻与宏观事件归集',points:['政策 / 公司行为 / 市场统计 三类分栏','事件影响方向与板块映射']}));return}
