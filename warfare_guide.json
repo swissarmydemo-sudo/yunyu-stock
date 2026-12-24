@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-23 23:42",
+ "as_of": "2026-12-24 23:35",
  "version": "v9.6.1",
  "updated_at": "2026-12-23 09:08:40",
  "source_note": "参数唯一权威 = data/algorithm_registry.json；本页由 scripts/build_warfare_guide.py 现读该表生成，改口径先改表。",
