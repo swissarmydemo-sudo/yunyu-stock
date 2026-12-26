@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-25 23:50",
+ "updated_at": "2026-12-26 23:49",
  "summary": {
   "n_funds_note": "持仓明细按账号存云端(登录后可见), 此处不落公开文件"
  },
@@ -140,9 +140,9 @@
  "fund_guanxing": {
   "version": "v3-stacking",
   "model_type": "Stacking(1RF+2XGB+LR)",
-  "train_date": "2026-12-25 01:39",
-  "cv_mean": 0.5248,
-  "improvement_pp": 1.34,
+  "train_date": "2026-12-26 06:07",
+  "cv_mean": 0.5216,
+  "improvement_pp": 0.93,
   "n_features": 52
  },
  "backtest": {
