@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29 23:52",
+ "updated_at": "2026-12-30 09:01",
  "summary": {
   "n_funds_note": "持仓明细按账号存云端(登录后可见), 此处不落公开文件"
  },
@@ -8,14 +8,14 @@
   "direction": "不流转",
   "emoji": "⏸️",
   "flow_pct": 0.0,
-  "base_amount": 16134.0,
+  "base_amount": 16059.0,
   "flow_amount": 0.0,
   "cum_before": 0.0,
   "cum_cap": 0.6,
   "modifier": "中性场景,维持现状",
   "schedule": "无需流转",
   "stock_target": 0.45,
-  "confidence": 0.3240792459521654,
+  "confidence": 0.8262512454368204,
   "best_asset_predicted": "货币",
   "layer_class": "neutral"
  },
@@ -96,12 +96,12 @@
  "alloc": {
   "scene": "分化修复",
   "weights": {
-   "债券": 0.07229487016637755,
-   "货币": 0.13470336644555783,
-   "混合分散": 0.31294695171924886,
-   "黄金": 0.030054811668815837,
+   "债券": 0.024320841351668204,
+   "货币": 0.4800808086681596,
+   "混合分散": 0.025642623677908313,
+   "黄金": 0.019955726302263947,
    "股票": 0.45,
-   "_fund_star_confidence": 0.3241,
+   "_fund_star_confidence": 0.8263,
    "_fund_star_best": "货币",
    "_stock_ratio_source": "scene_playbook 静态表"
   },
@@ -116,7 +116,7 @@
    "in_cooldown": [],
    "note": "规则八·丙: 冷却中的标的权重临时并入短债, 到期按当期八·乙权重买回"
   },
-  "timestamp": "2026-12-29 08:04"
+  "timestamp": "2026-12-30 08:03"
  },
  "stop_rules": {
   "enabled": true,
